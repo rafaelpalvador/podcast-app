@@ -381,7 +381,13 @@ async function play(id, at, noAuto) {
   } else if (at != null) { A.currentTime = at; }
   A.playbackRate = speedFor(e); A.defaultPlaybackRate = A.playbackRate;
   if (noAuto) { render(); return; }
+  // ao retomar uma pausa, alguns servidores/GStreamer reabrem o áudio do começo: volta para onde estava
+  const resumeAt = at == null && db.cur === id && A.currentTime > 3 ? A.currentTime : 0;
   try { await A.play(); } catch (err) { if (err.name !== 'AbortError') toast('Não consegui tocar: ' + err.message, 4000); }
+  if (resumeAt) {
+    const fix = () => { if (db.cur === id && A.currentTime + 3 < resumeAt) A.currentTime = resumeAt; };
+    A.addEventListener('playing', fix, { once: true }); setTimeout(fix, 1500);
+  }
   render();
 }
 function toggle() { if (!db.cur) return; hap(6); if (A.paused) play(db.cur); else A.pause(); }

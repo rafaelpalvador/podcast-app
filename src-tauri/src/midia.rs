@@ -123,7 +123,16 @@ fn watch_commands(app: tauri::AppHandle) {
     let _ = std::fs::create_dir_all(&dir);
     let file = dir.join("comando");
     let _ = std::fs::remove_file(&file); // comando velho de antes de abrir
+    let vivo = dir.join("vivo");
+    let mut beat = std::time::Instant::now() - std::time::Duration::from_secs(10);
     std::thread::spawn(move || loop {
+        // sinal de vida para o widget (feito aqui porque o WebView pode desacelerar timers em segundo plano)
+        if beat.elapsed() >= std::time::Duration::from_secs(2) {
+            beat = std::time::Instant::now();
+            if let Ok(d) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+                let _ = std::fs::write(&vivo, d.as_millis().to_string());
+            }
+        }
         if let Ok(txt) = std::fs::read_to_string(&file) {
             let _ = std::fs::remove_file(&file);
             for line in txt.lines() {

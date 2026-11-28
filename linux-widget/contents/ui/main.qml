@@ -73,10 +73,13 @@ PlasmoidItem {
     function sh(cmd, tag) { shell.connectSource(cmd + " #" + tag + Date.now()); }
 
     function readState(code, out) {
-        if (code !== 0 || !out || out.indexOf("{") < 0) { running = false; return; }
+        var parts = (out || "").split("@@");
+        var alive = parseFloat((parts[1] || "").trim()) || 0;
+        if (!parts[0] || parts[0].indexOf("{") < 0) { running = Date.now() - alive < 6000; return; }
         try {
-            var o = JSON.parse(out);
-            running = (Date.now() - (o.t || 0)) < 6000; // o app escreve a cada 2 s mesmo pausado
+            var o = JSON.parse(parts[0]);
+            // sinal de vida gravado pelo app a cada 2 s (arquivo "vivo"); mais de 6 s parado = app fechado
+            running = Date.now() - Math.max(alive, o.t || 0) < 6000;
             if (!running) o.playing = false;
             if (sending && (running || Date.now() - sentAt > 8000)) sending = false;
             st = o; readAt = Date.now(); nowMs = readAt;
@@ -87,7 +90,7 @@ PlasmoidItem {
         id: poll
         interval: root.playing || root.sending ? 1000 : 2500
         repeat: true; running: true; triggeredOnStart: true
-        onTriggered: root.sh("cat \"" + root.dir + "/agora.json\" 2>/dev/null", "ler")
+        onTriggered: root.sh("sh -c 'cat \"" + root.dir + "/agora.json\" 2>/dev/null; echo @@; cat \"" + root.dir + "/vivo\" 2>/dev/null'", "ler")
     }
     Timer { interval: 500; repeat: true; running: root.playing; onTriggered: root.nowMs = Date.now() }
 
