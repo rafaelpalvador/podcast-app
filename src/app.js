@@ -415,7 +415,39 @@ A.addEventListener('ended', finish);
 A.addEventListener('play', () => { renderBar(); if (view === 'player') updPlayBtn(); });
 A.addEventListener('pause', () => { savePos(); renderBar(); if (view === 'player') updPlayBtn(); });
 A.addEventListener('error', () => { if (db.cur) toast('Erro ao carregar o áudio. Verifique a internet ou baixe o episódio.', 4000); });
+// ---- controle de mídia do sistema no Linux (MPRIS, pelo Rust): central de notificações, teclas de mídia, widget
+const MPRIS = !NP && !!T && /linux/i.test(navigator.platform || navigator.userAgent);
+let mprisT = 0, mprisLast = '';
+function mprisState(force) {
+  if (!MPRIS) return;
+  const st = !db.cur ? 'stopped' : A.paused ? 'paused' : 'playing';
+  const t = now();
+  if (!force && st === mprisLast && t - mprisT < 1000) return;
+  mprisT = t; mprisLast = st;
+  inv('midia_estado', { estado: st, pos: A.currentTime || 0 }).catch(() => { });
+}
+if (MPRIS) {
+  ['play', 'pause', 'ended', 'seeked', 'emptied'].forEach(ev => A.addEventListener(ev, () => mprisState(true)));
+  A.addEventListener('timeupdate', () => mprisState(false));
+  T.event && T.event.listen('midia', ({ payload: p }) => {
+    if (!db.cur) return;
+    if (p.a === 'play') { if (A.paused) play(db.cur); }
+    else if (p.a === 'pause') A.pause();
+    else if (p.a === 'toggle') toggle();
+    else if (p.a === 'stop') A.pause();
+    else if (p.a === 'next') skip(db.set.fwd);
+    else if (p.a === 'previous') skip(-db.set.back);
+    else if (p.a === 'seek') skip(p.v || 0);
+    else if (p.a === 'pos') { A.currentTime = Math.max(0, p.v || 0); updBar(); }
+  });
+}
 function setMedia(e) {
+  if (MPRIS) {
+    const s = sub(e.feed) || PREV[e.feed] || {};
+    inv('midia_meta', { title: e.title || '', artist: s.title || '', album: s.author || '', art: e.img || s.image || '', dur: e.dur || 0 }).catch(() => { });
+    mprisState(true);
+    return; // no Linux o MPRIS do app substitui o do WebView (evita controle duplicado)
+  }
   if (NP || !('mediaSession' in navigator)) return;
   const s = sub(e.feed) || PREV[e.feed] || {};
   try {
@@ -1627,6 +1659,18 @@ async function loadStore() {
     const e = ep(db.cur); A.src = e.url; pendingSeek = posOf(db.cur); setMedia(e); loadExtras(db.cur);
     if (DL[db.cur]) inv('download_path', { name: fileName(e) }).then(p => { if (p && A.paused) { A.src = T.core.convertFileSrc(p); pendingSeek = posOf(db.cur); } }).catch(() => { });
     renderBar();
+  }
+  if (T && !NP) {
+    const runCli = async args => {
+      args = args || []; const i = args.indexOf('--tocar');
+      if (i >= 0 && args[i + 1]) {
+        const id = args[i + 1];
+        if (!ep(id) && SY.on()) await SY.sync(false); // episódio que só existe no gist (ouvido no celular)
+        if (ep(id)) play(id); else toast('Esse episódio ainda não está neste aparelho');
+      } else if (args.includes('--alternar')) toggle();
+    };
+    T.event && T.event.listen('cli', ({ payload }) => runCli(payload));
+    inv('cli_args').then(runCli).catch(() => { });
   }
   if (SY.on()) await SY.sync(false);
   if (db.set.refreshStart && Object.keys(db.subs).length) refreshAll(false);

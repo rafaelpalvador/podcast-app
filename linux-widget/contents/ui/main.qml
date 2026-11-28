@@ -30,24 +30,80 @@ PlasmoidItem {
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : compactRepresentation
     switchWidth: Kirigami.Units.gridUnit * 6
     switchHeight: Kirigami.Units.gridUnit * 5
-    toolTipMainText: shownId ? epTitle(shownId) : "Podcast"
-    toolTipSubText: shownId ? showTitle(shownId) : (token ? "Nada para continuar" : "Configure o token do GitHub")
+    toolTipMainText: hasNow ? dTitle : "Podcast"
+    toolTipSubText: hasNow ? dShow : (token ? "Nada para continuar" : "Configure o token do GitHub")
 
-    // ------------------------------------------------------------ abrir o app
+    // ------------------------------------------------------------ app Podcast
+    // Com o app instalado, o áudio toca nele (aparece no controle de mídia do Plasma) e o widget vira
+    // um controle remoto pelo D-Bus/MPRIS. Sem o app, o widget toca sozinho, como antes.
+    property bool appInstalled: false
+    property bool appRunning: false
+    property string aTitle: ""
+    property string aShow: ""
+    property string aArt: ""
+    property real aPos: 0
+    property real aDur: 0
+    property bool aPlaying: false
+    property double aAt: 0
+    property double nowMs: 0
+    readonly property bool aActive: appRunning && aTitle !== ""
+    readonly property string bus: "busctl --user --json=short "
+    readonly property string mpris: "org.mpris.MediaPlayer2.podcast /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player"
+    readonly property string exe: "P=$(command -v podcast || echo \"$HOME/.local/bin/podcast\"); "
+
     P5Support.DataSource {
         id: shell
         engine: "executable"
         connectedSources: []
-        onNewData: function(source, data) { disconnectSource(source); }
+        onNewData: function(source, data) {
+            disconnectSource(source);
+            if (source.indexOf("#q") > 0) root.readStatus(data["exit code"], data["stdout"] || "");
+            else if (source.indexOf("#i") > 0) root.appInstalled = (data["exit code"] === 0);
+        }
     }
-    // Abre o app Podcast (ou traz a janela, se já estiver aberto). Pausa o áudio do widget para não tocar em dobro.
-    function openApp() {
-        if (playing) { mp.pause(); }
-        shell.connectSource("sh -c 'P=$(command -v podcast || echo \"$HOME/.local/bin/podcast\"); "
-            + "if [ -x \"$P\" ]; then setsid -f \"$P\" >/dev/null 2>&1; "
-            + "else setsid -f gtk-launch app.rafael.podcast >/dev/null 2>&1; fi' # " + Date.now());
-        root.expanded = false;
+    function run(cmd, tag) { shell.connectSource(cmd + " #" + (tag || "x") + Date.now()); }
+    Component.onCompleted: run("sh -c '" + exe + "[ -x \"$P\" ]'", "i")
+
+    Timer {
+        id: statusTimer
+        interval: root.appRunning ? 1000 : 4000
+        repeat: true
+        running: root.appInstalled
+        triggeredOnStart: true
+        onTriggered: root.run(root.bus + "get-property " + root.mpris + " PlaybackStatus Position Metadata", "q")
     }
+    Timer { interval: 500; repeat: true; running: root.aActive && root.aPlaying; onTriggered: root.nowMs = Date.now() }
+
+    function readStatus(code, out) {
+        if (code !== 0) { appRunning = false; return; }
+        var L = out.trim().split("\n");
+        try {
+            var st = JSON.parse(L[0]).data, pos = JSON.parse(L[1]).data / 1e6, md = JSON.parse(L[2]).data || {};
+            var g = function(k) { return md[k] ? md[k].data : ""; };
+            var artist = g("xesam:artist");
+            aTitle = g("xesam:title") || "";
+            aShow = (artist && artist.length !== undefined && typeof artist !== "string") ? (artist[0] || "") : (artist || "");
+            aArt = g("mpris:artUrl") || "";
+            aDur = (g("mpris:length") || 0) / 1e6;
+            aPlaying = st === "Playing";
+            aPos = pos; aAt = Date.now(); nowMs = aAt;
+            if (st === "Stopped") aTitle = "";
+            appRunning = true;
+        } catch (e) { appRunning = false; }
+    }
+    function appCall(method, args) {
+        run(bus + "call " + mpris + " " + method + (args ? " " + args : ""), "c");
+        statusTimer.restart();
+    }
+    // Abre o app; com id, já toca aquele episódio (se o app estiver aberto, ele só obedece)
+    function launch(id) {
+        if (mp.playbackState === MediaPlayer.PlayingState) mp.pause();
+        var arg = id && /^[A-Za-z0-9_-]+$/.test(id) ? " --tocar " + id : "";
+        run("sh -c '" + exe + "if [ -x \"$P\" ]; then setsid -f \"$P\"" + arg + " >/dev/null 2>&1; "
+            + "else setsid -f gtk-launch app.rafael.podcast >/dev/null 2>&1; fi'", "l");
+        statusTimer.restart();
+    }
+    function openApp() { launch(""); root.expanded = false; }
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: "Abrir o app Podcast"
@@ -184,11 +240,18 @@ PlasmoidItem {
 
     // ------------------------------------------------------------ player
     readonly property bool loaded: curId !== "" && mp.source.toString() !== ""
-    readonly property bool playing: mp.playbackState === MediaPlayer.PlayingState
-    readonly property bool buffering: playing && (mp.mediaStatus === MediaPlayer.LoadingMedia || mp.mediaStatus === MediaPlayer.StalledMedia || mp.mediaStatus === MediaPlayer.BufferingMedia)
+    readonly property bool localPlaying: mp.playbackState === MediaPlayer.PlayingState
+    readonly property bool playing: aActive ? aPlaying : localPlaying
+    readonly property bool buffering: !aActive && localPlaying && (mp.mediaStatus === MediaPlayer.LoadingMedia || mp.mediaStatus === MediaPlayer.StalledMedia || mp.mediaStatus === MediaPlayer.BufferingMedia)
+    readonly property bool canSeek: aActive || loaded
     property double pendingSeek: 0
-    readonly property real posS: shownId === curId && loaded ? mp.position / 1000 : savedPos(shownId)
-    readonly property real durS: shownId === curId && loaded && mp.duration > 0 ? mp.duration / 1000 : durOf(shownId)
+    readonly property real aPosNow: Math.min(aDur > 0 ? aDur : 1e9, aPos + (aPlaying ? Math.max(0, nowMs - aAt) / 1000 : 0))
+    readonly property real posS: aActive ? aPosNow : (shownId === curId && loaded ? mp.position / 1000 : savedPos(shownId))
+    readonly property real durS: aActive ? aDur : (shownId === curId && loaded && mp.duration > 0 ? mp.duration / 1000 : durOf(shownId))
+    readonly property bool hasNow: aActive || shownId !== ""
+    readonly property string dTitle: aActive ? aTitle : epTitle(shownId)
+    readonly property string dShow: aActive ? aShow : showTitle(shownId)
+    readonly property string dArt: aActive ? aArt : art(shownId)
 
     MediaPlayer {
         id: mp
@@ -198,7 +261,7 @@ PlasmoidItem {
         onPlaybackStateChanged: if (playbackState === MediaPlayer.PausedState) root.savePos()
         onErrorOccurred: function(e, msg) { root.err = "Não consegui tocar: " + msg; }
     }
-    Timer { interval: 60000; repeat: true; running: root.playing; onTriggered: root.savePos() }
+    Timer { interval: 60000; repeat: true; running: root.localPlaying; onTriggered: root.savePos() }
 
     function playId(id) {
         var e = ep(id); if (!e) return;
@@ -213,11 +276,19 @@ PlasmoidItem {
         mp.play();
     }
     function toggle() {
+        if (aActive) { appCall("PlayPause"); return; }
         if (!shownId) return;
-        if (playing) mp.pause(); else playId(shownId);
+        if (localPlaying) { mp.pause(); return; }
+        if (appInstalled) launch(shownId); else playId(shownId);
     }
-    function skip(sec) { if (loaded) mp.setPosition(Math.max(0, Math.min(mp.duration, mp.position + sec * 1000))); }
-    function seekFrac(f) { if (loaded && mp.duration > 0) mp.setPosition(f * mp.duration); }
+    function skip(sec) {
+        if (aActive) { appCall("Seek", "x " + Math.round(sec * 1e6)); aPos = aPosNow + sec; aAt = Date.now(); nowMs = aAt; return; }
+        if (loaded) mp.setPosition(Math.max(0, Math.min(mp.duration, mp.position + sec * 1000)));
+    }
+    function seekFrac(f) {
+        if (aActive && aDur > 0) { var d = f * aDur - aPosNow; appCall("Seek", "x " + Math.round(d * 1e6)); aPos = f * aDur; aAt = Date.now(); nowMs = aAt; return; }
+        if (loaded && mp.duration > 0) mp.setPosition(f * mp.duration);
+    }
     function cycleSpeed() {
         var opts = [0.8, 1, 1.1, 1.2, 1.3, 1.5, 1.7, 2], r = mp.playbackRate, i = 0;
         while (i < opts.length && opts[i] <= r + 0.001) i++;
@@ -246,6 +317,7 @@ PlasmoidItem {
         if (next && setting("cont", true)) playId(next);
     }
     function playFromQueue(id) {
+        if (appInstalled) { launch(id); return; }
         push(function(d) {
             d.queue = (d.queue || []).filter(function(x) { return x !== id; });
             d.lists = d.lists || {}; d.lists.queueT = Date.now();
@@ -289,7 +361,7 @@ PlasmoidItem {
         readonly property int pad: mini ? 0 : (width < 340 ? 12 : 16)
         readonly property real coverSize: wide ? Math.min(height - pad * 2, width * 0.36, 300)
                                                : Math.min(64 + Math.max(0, width - 300) * 0.2, 96)
-        readonly property string img: root.art(root.shownId)
+        readonly property string img: root.dArt
 
         // Máscara dos cantos arredondados
         Rectangle { id: cardMask; anchors.fill: parent; radius: 24; visible: false; layer.enabled: true }
@@ -332,7 +404,7 @@ PlasmoidItem {
             // ---------------- pequeno: capa cheia, título e play
             Item {
                 anchors.fill: parent
-                visible: full.mini && root.shownId !== ""
+                visible: full.mini && root.hasNow
                 Image { anchors.fill: parent; source: full.img; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openApp() }
                 Rectangle {
@@ -344,7 +416,7 @@ PlasmoidItem {
                 }
                 Text {
                     anchors { left: parent.left; right: miniPlay.left; bottom: parent.bottom; margins: 12; rightMargin: 8 }
-                    text: root.epTitle(root.shownId)
+                    text: root.dTitle
                     color: root.tx; font.family: root.fam; font.pixelSize: 13; font.weight: Font.DemiBold
                     wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 }
@@ -362,7 +434,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 anchors.margins: full.pad
                 spacing: 10
-                visible: !full.mini && root.shownId !== ""
+                visible: !full.mini && root.hasNow
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -405,19 +477,19 @@ PlasmoidItem {
                         spacing: 3
 
                         Text {
-                            text: root.playing ? "TOCANDO AGORA" : (root.curId ? "PAUSADO" : (root.savedPos(root.shownId) > 5 ? "CONTINUAR" : "A SEGUIR"))
+                            text: root.playing ? "TOCANDO AGORA" : (root.aActive || root.curId ? "PAUSADO" : (root.savedPos(root.shownId) > 5 ? "CONTINUAR" : "A SEGUIR"))
                             color: root.acc; font.family: root.fam; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.6
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: root.epTitle(root.shownId)
+                            text: root.dTitle
                             color: root.tx; font.family: root.fam; font.pixelSize: full.wide ? 19 : 16; font.weight: Font.Bold
                             wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openApp() }
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: root.showTitle(root.shownId)
+                            text: root.dShow
                             color: root.tx2; font.family: root.fam; font.pixelSize: 13
                             elide: Text.ElideRight
                         }
@@ -430,7 +502,7 @@ PlasmoidItem {
             ColumnLayout {
                 id: ctl
                 parent: full.wide ? rightCol : mainCol
-                visible: !full.mini && root.shownId !== ""
+                visible: !full.mini && root.hasNow
                 Layout.fillWidth: true
                 Layout.fillHeight: full.listOn
                 Layout.topMargin: full.wide ? 8 : 0
@@ -457,7 +529,7 @@ PlasmoidItem {
                         MouseArea {
                             id: seekArea
                             anchors.fill: parent; hoverEnabled: true
-                            cursorShape: root.loaded ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            cursorShape: root.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: function(ev) { root.seekFrac(ev.x / width); }
                         }
                     }
@@ -472,13 +544,13 @@ PlasmoidItem {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    PillButton { app: root; text: (root.loaded ? mp.playbackRate : root.speedFor(root.shownId)).toString().replace(".", ",") + "×"; onClicked: root.cycleSpeed(); enabled: root.loaded }
+                    PillButton { app: root; visible: !root.aActive; text: (root.loaded ? mp.playbackRate : root.speedFor(root.shownId)).toString().replace(".", ",") + "×"; onClicked: root.cycleSpeed(); enabled: root.loaded }
                     Item { Layout.fillWidth: true }
-                    IconButton { app: root; icon: "media-seek-backward"; label: String(root.setting("back", 15)); onClicked: root.skip(-root.setting("back", 15)); enabled: root.loaded }
+                    IconButton { app: root; icon: "media-seek-backward"; label: String(root.setting("back", 15)); onClicked: root.skip(-root.setting("back", 15)); enabled: root.canSeek }
                     Item { Layout.preferredWidth: full.width < 340 ? 6 : 14 }
                     PlayButton { app: root; size: full.wide ? 52 : 46 }
                     Item { Layout.preferredWidth: full.width < 340 ? 6 : 14 }
-                    IconButton { app: root; icon: "media-seek-forward"; label: String(root.setting("fwd", 30)); onClicked: root.skip(root.setting("fwd", 30)); enabled: root.loaded }
+                    IconButton { app: root; icon: "media-seek-forward"; label: String(root.setting("fwd", 30)); onClicked: root.skip(root.setting("fwd", 30)); enabled: root.canSeek }
                     Item { Layout.fillWidth: true }
                     PillButton { app: root; text: root.queueIds.length ? "Fila " + root.queueIds.length : "Fila"; onClicked: if (root.queueIds.length) root.playFromQueue(root.queueIds[0]); enabled: root.queueIds.length > 0 }
                 }
@@ -550,7 +622,7 @@ PlasmoidItem {
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 20; anchors.rightMargin: 20
-                visible: root.shownId === ""
+                visible: !root.hasNow
                 spacing: 8
                 Kirigami.Icon { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 32; Layout.preferredHeight: 32; source: "audio-headphones"; color: root.acc; isMask: true }
                 Text {
@@ -588,7 +660,7 @@ PlasmoidItem {
             Rectangle {
                 anchors { top: parent.top; right: parent.right; margins: 10 }
                 width: 8; height: 8; radius: 4
-                visible: root.shownId !== "" && (root.err !== "" || root.busy || root.pushing)
+                visible: root.hasNow && (root.err !== "" || root.busy || root.pushing)
                 color: root.err ? "#E07A5F" : root.acc
                 opacity: root.err ? 1 : 0.8
                 QQC2.ToolTip.visible: dotArea.containsMouse

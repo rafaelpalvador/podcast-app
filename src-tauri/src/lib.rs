@@ -3,6 +3,7 @@ use std::{collections::BTreeMap, fs, path::PathBuf};
 use tauri::Manager;
 
 mod feed;
+mod midia;
 mod thumb;
 
 // ---------- HTTP sem limites de CORS (feeds RSS, busca, GitHub) ----------
@@ -206,15 +207,25 @@ pub fn run() {
     let builder = tauri::Builder::default();
     // No computador: abrir o app de novo (pelo widget, menu ou atalho) traz a janela que já está aberta
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        if let Some(w) = app.webview_windows().values().next() {
-            let _ = w.unminimize();
-            let _ = w.show();
-            let _ = w.set_focus();
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        let extra: Vec<String> = args.into_iter().skip(1).collect();
+        if extra.is_empty() {
+            if let Some(w) = app.webview_windows().values().next() {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        } else {
+            // ex.: `podcast --tocar <id>` vindo do widget: o app que já está aberto obedece
+            let _ = tauri::Emitter::emit(app, "cli", extra);
         }
     }));
     builder
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            midia::start(app.handle().clone());
+            Ok(())
+        })
         .register_asynchronous_uri_scheme_protocol("thumb", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let uri = request.uri().to_string();
@@ -225,6 +236,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             http_req,
             fetch_feed,
+            midia::midia_meta,
+            midia::midia_estado,
+            midia::cli_args,
             download_episode,
             delete_download,
             download_path,
