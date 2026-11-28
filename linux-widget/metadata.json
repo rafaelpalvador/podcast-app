@@ -3,9 +3,9 @@
     "KPlugin": {
         "Authors": [{ "Name": "rafaelpalvador" }],
         "Category": "Multimedia",
-        "Description": "Continuar ouvindo e a fila do app Podcast, sincronizado pelo GitHub",
+        "Description": "Controle do app Podcast: mostra e controla o que o app está tocando",
         "Icon": "audio-headphones",
-        "Id": "app.rafael.podcast.widget",
+        "Id": "app.rafael.podcast.controle",
         "License": "MIT",
         "Name": "Podcast",
         "Version": "1.0",

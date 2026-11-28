@@ -107,7 +107,34 @@ mod imp {
 
 #[cfg(target_os = "linux")]
 pub fn start(app: tauri::AppHandle) {
+    watch_commands(app.clone());
     imp::start(app);
+}
+
+/// O widget escreve um comando em ~/.cache/app.rafael.podcast/comando (ex.: "--alternar");
+/// o app lê, apaga e obedece. Não depende de achar o executável nem do D-Bus.
+#[cfg(target_os = "linux")]
+fn watch_commands(app: tauri::AppHandle) {
+    use tauri::{Emitter, Manager};
+    let dir = match app.path().app_cache_dir() {
+        Ok(d) => d,
+        Err(_) => return,
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    let file = dir.join("comando");
+    let _ = std::fs::remove_file(&file); // comando velho de antes de abrir
+    std::thread::spawn(move || loop {
+        if let Ok(txt) = std::fs::read_to_string(&file) {
+            let _ = std::fs::remove_file(&file);
+            for line in txt.lines() {
+                let args: Vec<String> = line.split_whitespace().map(|s| s.to_string()).collect();
+                if !args.is_empty() {
+                    let _ = app.emit("cli", args);
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    });
 }
 #[cfg(not(target_os = "linux"))]
 pub fn start(_app: tauri::AppHandle) {}

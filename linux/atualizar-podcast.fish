@@ -22,13 +22,17 @@ function atualizar-podcast --description 'Instala ou atualiza o app Podcast e o 
     or begin; echo "Falha ao instalar o app."; rm -rf $tmp; return 1; end
 
     echo "Atualizando o widget…"
+    # widget antigo (tocava sozinho) sai; o novo é a tela do app
+    kpackagetool6 -t Plasma/Applet -r app.rafael.podcast.widget >/dev/null 2>&1
     if curl -fsL -o $tmp/widget.plasmoid $base/Podcast-Linux-widget.plasmoid
         kpackagetool6 -t Plasma/Applet -u $tmp/widget.plasmoid >/dev/null 2>&1
-        or kpackagetool6 -t Plasma/Applet -i $tmp/widget.plasmoid >/dev/null 2>&1
+        or kpackagetool6 -t Plasma/Applet -i $tmp/widget.plasmoid
     end
 
     set -l v (curl -fsL https://api.github.com/repos/rafaelpalvador/podcast-app/releases/latest | string match -r '"tag_name":\s*"([^"]+)"')[2]
     rm -rf $tmp
+    echo "Recarregando a área de trabalho para usar o widget novo…"
+    systemctl --user restart plasma-plasmashell >/dev/null 2>&1
+    or begin; kquitapp6 plasmashell >/dev/null 2>&1; sleep 1; setsid -f plasmashell >/dev/null 2>&1; end
     echo "Pronto: Podcast $v instalado. Abra pelo menu de aplicativos."
-    echo "(Se o widget já estava na área de trabalho, ele usa a versão nova depois de sair e entrar na sessão.)"
 end
