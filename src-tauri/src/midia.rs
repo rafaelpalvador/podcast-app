@@ -168,6 +168,12 @@ pub fn agora(app: tauri::AppHandle, json: String) -> Result<(), String> {
     std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
 }
 
+/// Sistema operacional (o WebView do Linux se identifica como Safari de Mac)
+#[tauri::command]
+pub fn plataforma() -> String {
+    std::env::consts::OS.to_string()
+}
+
 /// Argumentos da linha de comando (ex.: `podcast --tocar <id>`), lidos pelo app ao iniciar.
 #[tauri::command]
 pub fn cli_args() -> Vec<String> {

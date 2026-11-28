@@ -416,7 +416,7 @@ A.addEventListener('play', () => { renderBar(); if (view === 'player') updPlayBt
 A.addEventListener('pause', () => { savePos(); renderBar(); if (view === 'player') updPlayBtn(); });
 A.addEventListener('error', () => { if (db.cur) toast('Erro ao carregar o áudio. Verifique a internet ou baixe o episódio.', 4000); });
 // ---- controle de mídia do sistema no Linux (MPRIS, pelo Rust): central de notificações, teclas de mídia, widget
-const MPRIS = !NP && !!T && /linux/i.test(navigator.platform || navigator.userAgent);
+let MPRIS = false; // vira true quando o Rust confirma que é Linux (o WebKitGTK finge ser Safari de Mac)
 let mprisT = 0, mprisLast = '';
 // Estado para o widget do Plasma (arquivo agora.json): o que toca, posição e a fila
 let agoraT = 0;
@@ -428,7 +428,7 @@ function pushAgora(force) {
   const o = { v: 1, t, playing: !!(db.cur && !A.paused), pos: A.currentTime || (db.cur ? posOf(db.cur) : 0), dur: A.duration || (cur && cur.dur) || 0, speed: A.playbackRate || 1, back: db.set.back, fwd: db.set.fwd, cur, queue: db.queue.slice(0, 12).map(pack).filter(Boolean) };
   inv('agora', { json: JSON.stringify(o) }).catch(() => { });
 }
-if (MPRIS) setInterval(() => pushAgora(true), 2000); // sinal de vida: o widget sabe que o app está aberto
+
 function mprisState(force) {
   if (!MPRIS) return;
   pushAgora(force);
@@ -438,7 +438,11 @@ function mprisState(force) {
   mprisT = t; mprisLast = st;
   inv('midia_estado', { estado: st, pos: A.currentTime || 0 }).catch(() => { });
 }
-if (MPRIS) {
+function setupLinux() {
+  MPRIS = true;
+  // tira o controle do WebView (o do app, em Rust, assume): evita "Podcast" duplicado na central
+  try { navigator.mediaSession.metadata = null; ['play', 'pause', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack'].forEach(k => navigator.mediaSession.setActionHandler(k, null)); } catch (x) { }
+  setInterval(() => pushAgora(true), 2000); // sinal de vida: o widget sabe que o app está aberto
   ['play', 'pause', 'ended', 'seeked', 'emptied'].forEach(ev => A.addEventListener(ev, () => mprisState(true)));
   A.addEventListener('timeupdate', () => mprisState(false));
   T.event && T.event.listen('midia', ({ payload: p }) => {
@@ -452,6 +456,8 @@ if (MPRIS) {
     else if (p.a === 'seek') skip(p.v || 0);
     else if (p.a === 'pos') { A.currentTime = Math.max(0, p.v || 0); updBar(); }
   });
+  if (db.cur && ep(db.cur)) setMedia(ep(db.cur));
+  pushAgora(true);
 }
 function setMedia(e) {
   if (MPRIS) {
@@ -1673,6 +1679,7 @@ async function loadStore() {
     renderBar();
   }
   if (T && !NP) {
+    inv('plataforma').then(os => { if (os === 'linux') setupLinux(); }).catch(() => { });
     const runCli = async args => {
       args = args || []; const i = args.indexOf('--tocar');
       if (i >= 0 && args[i + 1]) {

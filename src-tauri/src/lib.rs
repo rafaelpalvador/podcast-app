@@ -240,6 +240,7 @@ pub fn run() {
             midia::midia_estado,
             midia::cli_args,
             midia::agora,
+            midia::plataforma,
             download_episode,
             delete_download,
             download_path,
