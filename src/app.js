@@ -418,8 +418,20 @@ A.addEventListener('error', () => { if (db.cur) toast('Erro ao carregar o áudio
 // ---- controle de mídia do sistema no Linux (MPRIS, pelo Rust): central de notificações, teclas de mídia, widget
 const MPRIS = !NP && !!T && /linux/i.test(navigator.platform || navigator.userAgent);
 let mprisT = 0, mprisLast = '';
+// Estado para o widget do Plasma (arquivo agora.json): o que toca, posição e a fila
+let agoraT = 0;
+function pushAgora(force) {
+  if (!MPRIS) return;
+  const t = now(); if (!force && t - agoraT < 900) return; agoraT = t;
+  const pack = id => { const e = ep(id); if (!e) return null; const s = sub(e.feed) || PREV[e.feed] || {}; return { id, title: e.title || '', show: s.title || '', art: e.img || s.image || '', dur: e.dur || 0 }; };
+  const cur = db.cur ? pack(db.cur) : null;
+  const o = { v: 1, t, playing: !!(db.cur && !A.paused), pos: A.currentTime || (db.cur ? posOf(db.cur) : 0), dur: A.duration || (cur && cur.dur) || 0, speed: A.playbackRate || 1, back: db.set.back, fwd: db.set.fwd, cur, queue: db.queue.slice(0, 12).map(pack).filter(Boolean) };
+  inv('agora', { json: JSON.stringify(o) }).catch(() => { });
+}
+if (MPRIS) setInterval(() => pushAgora(true), 2000); // sinal de vida: o widget sabe que o app está aberto
 function mprisState(force) {
   if (!MPRIS) return;
+  pushAgora(force);
   const st = !db.cur ? 'stopped' : A.paused ? 'paused' : 'playing';
   const t = now();
   if (!force && st === mprisLast && t - mprisT < 1000) return;
@@ -1668,6 +1680,10 @@ async function loadStore() {
         if (!ep(id) && SY.on()) await SY.sync(false); // episódio que só existe no gist (ouvido no celular)
         if (ep(id)) play(id); else toast('Esse episódio ainda não está neste aparelho');
       } else if (args.includes('--alternar')) toggle();
+      else if (args.includes('--pular')) skip(parseFloat(args[args.indexOf('--pular') + 1]) || 0);
+      else if (args.includes('--posicao')) { if (db.cur) { A.currentTime = Math.max(0, parseFloat(args[args.indexOf('--posicao') + 1]) || 0); updBar(); } }
+      else if (args.includes('--pausar')) A.pause();
+      pushAgora(true);
     };
     T.event && T.event.listen('cli', ({ payload }) => runCli(payload));
     inv('cli_args').then(runCli).catch(() => { });

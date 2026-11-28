@@ -128,6 +128,19 @@ pub fn midia_estado(estado: String, pos: f64) {
     let _ = (estado, pos);
 }
 
+/// Estado do player para o widget do Plasma: ~/.cache/app.rafael.podcast/agora.json
+/// (o widget lê esse arquivo e manda comandos com `podcast --alternar`, `--pular`, `--posicao`, `--tocar`).
+#[tauri::command]
+pub fn agora(app: tauri::AppHandle, json: String) -> Result<(), String> {
+    use tauri::Manager;
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let p = dir.join("agora.json");
+    let tmp = dir.join("agora.json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
+}
+
 /// Argumentos da linha de comando (ex.: `podcast --tocar <id>`), lidos pelo app ao iniciar.
 #[tauri::command]
 pub fn cli_args() -> Vec<String> {
