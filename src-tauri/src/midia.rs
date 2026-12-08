@@ -122,25 +122,33 @@ fn watch_commands(app: tauri::AppHandle) {
     };
     let _ = std::fs::create_dir_all(&dir);
     let file = dir.join("comando");
+    let proc_file = dir.join("comando.proc");
     let _ = std::fs::remove_file(&file); // comando velho de antes de abrir
+    let _ = std::fs::remove_file(&proc_file);
     let vivo = dir.join("vivo");
-    let mut beat = std::time::Instant::now() - std::time::Duration::from_secs(10);
+    let vivo_tmp = dir.join("vivo.tmp");
+    let mut beat: Option<std::time::Instant> = None;
     std::thread::spawn(move || loop {
         // sinal de vida para o widget (feito aqui porque o WebView pode desacelerar timers em segundo plano)
-        if beat.elapsed() >= std::time::Duration::from_secs(2) {
-            beat = std::time::Instant::now();
+        if beat.map_or(true, |b| b.elapsed() >= std::time::Duration::from_secs(2)) {
+            beat = Some(std::time::Instant::now());
             if let Ok(d) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-                let _ = std::fs::write(&vivo, d.as_millis().to_string());
-            }
-        }
-        if let Ok(txt) = std::fs::read_to_string(&file) {
-            let _ = std::fs::remove_file(&file);
-            for line in txt.lines() {
-                let args: Vec<String> = line.split_whitespace().map(|s| s.to_string()).collect();
-                if !args.is_empty() {
-                    let _ = app.emit("cli", args);
+                if std::fs::write(&vivo_tmp, d.as_millis().to_string()).is_ok() {
+                    let _ = std::fs::rename(&vivo_tmp, &vivo);
                 }
             }
+        }
+        // rename atômico evita perder um comando gravado entre read e remove
+        if std::fs::rename(&file, &proc_file).is_ok() {
+            if let Ok(txt) = std::fs::read_to_string(&proc_file) {
+                for line in txt.lines() {
+                    let args: Vec<String> = line.split_whitespace().map(|s| s.to_string()).collect();
+                    if !args.is_empty() {
+                        let _ = app.emit("cli", args);
+                    }
+                }
+            }
+            let _ = std::fs::remove_file(&proc_file);
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     });
@@ -167,14 +175,25 @@ pub fn midia_estado(estado: String, pos: f64) {
 /// Estado do player para o widget do Plasma: ~/.cache/app.rafael.podcast/agora.json
 /// (o widget lê esse arquivo e manda comandos com `podcast --alternar`, `--pular`, `--posicao`, `--tocar`).
 #[tauri::command]
-pub fn agora(app: tauri::AppHandle, json: String) -> Result<(), String> {
+pub async fn agora(app: tauri::AppHandle, json: String) -> Result<(), String> {
     use tauri::Manager;
-    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let p = dir.join("agora.json");
-    let tmp = dir.join("agora.json.tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let p = dir.join("agora.json");
+        let tmp = crate::unique_tmp(&p, "tmp");
+        if let Err(e) = std::fs::write(&tmp, json) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.to_string());
+        }
+        if let Err(e) = std::fs::rename(&tmp, &p) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.to_string());
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Sistema operacional (o WebView do Linux se identifica como Safari de Mac)

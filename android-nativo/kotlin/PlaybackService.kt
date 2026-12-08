@@ -41,11 +41,19 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     lateinit var exo: ExoPlayer
     private val main = Handler(Looper.getMainLooper())
+    private val artExec = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var artSeq: Int = 0
     private var lastId: String = ""
+    private var tickerRunning = false
     private val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     private val ticker = object : Runnable {
         override fun run() {
+            if (!exo.isPlaying && !(exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING)) {
+                tickerRunning = false
+                snapshot()
+                return
+            }
             if (exo.isPlaying) {
                 val id = exo.currentMediaItem?.mediaId ?: ""
                 if (id.isNotEmpty()) {
@@ -55,6 +63,14 @@ class PlaybackService : MediaSessionService() {
             }
             snapshot()
             main.postDelayed(this, 1000)
+        }
+    }
+
+    private fun ensureTicker() {
+        if (!tickerRunning) {
+            tickerRunning = true
+            main.removeCallbacks(ticker)
+            main.post(ticker)
         }
     }
 
@@ -123,15 +139,19 @@ class PlaybackService : MediaSessionService() {
                     val id = exo.currentMediaItem?.mediaId ?: ""
                     if (id.isNotEmpty()) PodState.markDone(id)
                 }
+                if (exo.isPlaying || (exo.playWhenReady && state == Player.STATE_BUFFERING)) ensureTicker()
                 snapshot(); Widgets.refresh(this@PlaybackService)
             }
 
-            override fun onIsPlayingChanged(isPlaying: Boolean) { snapshot(); Widgets.refresh(this@PlaybackService) }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) ensureTicker()
+                snapshot(); Widgets.refresh(this@PlaybackService)
+            }
 
             override fun onPlayerError(error: PlaybackException) { PodState.error = error.errorCodeName; snapshot() }
         })
         instance = this
-        main.post(ticker)
+        snapshot()
     }
 
     fun snapshot() {
@@ -151,20 +171,48 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun loadArt(item: MediaItem?) {
+        val seq = ++artSeq
         val uri = item?.mediaMetadata?.artworkUri?.toString() ?: ""
         if (uri.isEmpty() || !uri.startsWith("http")) { Widgets.art = null; return }
-        Thread {
+        artExec.execute {
+            var c: HttpURLConnection? = null
             try {
-                val c = URL(uri).openConnection() as HttpURLConnection
+                c = URL(uri).openConnection() as HttpURLConnection
                 c.connectTimeout = 10000; c.readTimeout = 15000; c.instanceFollowRedirects = true
-                val raw = c.inputStream.use { BitmapFactory.decodeStream(it) }
-                if (raw != null) {
-                    val s = 240
-                    Widgets.art = Bitmap.createScaledBitmap(raw, s, s, true)
-                    main.post { Widgets.refresh(this) }
+                // Lê no máximo 8 MB e decodifica com inSampleSize para não estourar memória em capas 3000×3000
+                val data = c.inputStream.use { inp ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(16384)
+                    var total = 0
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n <= 0) break
+                        total += n
+                        if (total > 8 * 1024 * 1024) return@execute
+                        out.write(buf, 0, n)
+                    }
+                    out.toByteArray()
                 }
-            } catch (_: Exception) { }
-        }.start()
+                if (seq != artSeq) return@execute
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                var sample = 1
+                val target = 240
+                while (bounds.outWidth / sample > target * 2 && bounds.outHeight / sample > target * 2) sample *= 2
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                val raw = BitmapFactory.decodeByteArray(data, 0, data.size, opts)
+                if (raw != null) {
+                    if (seq != artSeq) { raw.recycle(); return@execute }
+                    val scaled = Bitmap.createScaledBitmap(raw, target, target, true)
+                    if (scaled !== raw) raw.recycle()
+                    Widgets.art = scaled
+                    main.post { if (seq == artSeq) Widgets.refresh(this) }
+                }
+            } catch (_: Exception) {
+            } finally {
+                try { c?.disconnect() } catch (_: Exception) { }
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -174,10 +222,14 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        artSeq++
         main.removeCallbacks(ticker)
+        tickerRunning = false
+        artExec.shutdownNow()
         instance = null
-        session?.run { player.release(); release() }
+        session?.release()
         session = null
+        exo.release()
         super.onDestroy()
     }
 }

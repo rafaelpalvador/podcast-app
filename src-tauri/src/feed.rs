@@ -155,13 +155,35 @@ pub fn parse(xml: &[u8], max_items: usize) -> Result<Feed, String> {
     let mut text = String::new();
     let mut seen_channel = false;
     let mut in_podroll = false;
+    let mut skip_depth: usize = 0;
 
     loop {
         let ev = r.read_event_into(&mut buf);
         match ev {
             Ok(Event::Start(e)) => {
                 let name = e.name().as_ref().to_vec();
+                if skip_depth > 0 {
+                    if !matches!(name.as_slice(), b"br" | b"BR" | b"hr" | b"HR" | b"img" | b"IMG") {
+                        skip_depth += 1;
+                        stack.push(name);
+                    }
+                    buf.clear();
+                    continue;
+                }
+                if matches!(name.as_slice(), b"br" | b"BR" | b"hr" | b"HR" | b"img" | b"IMG") {
+                    if name.eq_ignore_ascii_case(b"br") && !text.is_empty() {
+                        text.push('\n');
+                    }
+                    buf.clear();
+                    continue;
+                }
                 let parent = stack.last().map(|v| v.as_slice()).unwrap_or(b"");
+                if parent == b"channel" && name == b"item" && feed.items.len() >= max_items {
+                    skip_depth = 1;
+                    stack.push(name);
+                    buf.clear();
+                    continue;
+                }
                 on_open(&e, &name, parent, &mut feed, &mut item, &mut in_podroll, max_items);
                 if name == b"channel" {
                     seen_channel = true;
@@ -170,6 +192,10 @@ pub fn parse(xml: &[u8], max_items: usize) -> Result<Feed, String> {
                 text.clear();
             }
             Ok(Event::Empty(e)) => {
+                if skip_depth > 0 {
+                    buf.clear();
+                    continue;
+                }
                 let name = e.name().as_ref().to_vec();
                 let parent = stack.last().map(|v| v.as_slice()).unwrap_or(b"");
                 on_open(&e, &name, parent, &mut feed, &mut item, &mut in_podroll, max_items);
@@ -178,15 +204,38 @@ pub fn parse(xml: &[u8], max_items: usize) -> Result<Feed, String> {
                     item = None;
                 }
             }
-            Ok(Event::Text(t)) => match t.unescape() {
-                Ok(s) => text.push_str(&s),
-                Err(_) => text.push_str(&String::from_utf8_lossy(&t)),
-            },
-            Ok(Event::CData(t)) => text.push_str(&String::from_utf8_lossy(&t)),
-            Ok(Event::End(_)) => {
-                let name = stack.pop().unwrap_or_default();
-                let parent = stack.last().map(|v| v.as_slice()).unwrap_or(b"");
-                on_close(&name, parent, &stack, &text, &mut feed, &mut item, &mut in_podroll, max_items);
+            Ok(Event::Text(t)) => {
+                if skip_depth == 0 {
+                    match t.unescape() {
+                        Ok(s) => text.push_str(&s),
+                        Err(_) => text.push_str(&String::from_utf8_lossy(&t)),
+                    }
+                }
+            }
+            Ok(Event::CData(t)) => {
+                if skip_depth == 0 {
+                    text.push_str(&String::from_utf8_lossy(&t));
+                }
+            }
+            Ok(Event::End(e)) => {
+                let end_name = e.name().as_ref().to_vec();
+                // com check_end_names=false, uma tag mal fechada (ex.: <br>) pode estar na pilha;
+                // só desempilha até a tag correspondente para não desalinhar o resto do feed
+                let pos = stack.iter().rposition(|n| *n == end_name);
+                let Some(idx) = pos else {
+                    text.clear();
+                    buf.clear();
+                    continue;
+                };
+                while stack.len() > idx {
+                    let popped = stack.pop().unwrap_or_default();
+                    if skip_depth > 0 {
+                        skip_depth -= 1;
+                    } else if stack.len() == idx {
+                        let parent = stack.last().map(|v| v.as_slice()).unwrap_or(b"");
+                        on_close(&popped, parent, &stack, &text, &mut feed, &mut item, &mut in_podroll, max_items);
+                    }
+                }
                 text.clear();
             }
             Ok(Event::Eof) => break,
@@ -232,7 +281,17 @@ fn on_open(e: &BytesStart, name: &[u8], parent: &[u8], feed: &mut Feed, item: &m
                     it.kind = attr(e, b"type");
                 }
             }
-            b"itunes:image" => it.img = attr(e, b"href"),
+            b"itunes:image" => {
+                let href = attr(e, b"href");
+                if !href.is_empty() {
+                    it.img = href;
+                }
+            }
+            b"media:thumbnail" => {
+                if it.img.is_empty() {
+                    it.img = attr(e, b"url");
+                }
+            }
             b"podcast:chapters" => it.chapters = attr(e, b"url"),
             b"podcast:transcript" => {
                 let url = attr(e, b"url");
@@ -372,5 +431,22 @@ mod tests {
         assert_eq!(it.dur, "01:02:03");
         assert_eq!(it.desc, "Olá mundo\nLinha 2");
         assert_eq!(it.transcripts[0].kind, "text/vtt");
+    }
+
+    #[test]
+    fn tolera_tag_nao_fechada_e_respeita_max_items() {
+        let xml = r##"<?xml version="1.0"?><rss xmlns:media="m"><channel>
+<title>Resiliente</title>
+<item><title>Ep 1</title><br><description>Linha 1<br>Linha 2</description><enclosure url="https://ex.com/1.mp3"/><media:thumbnail url="https://ex.com/m1.jpg"/><foo>solta</item>
+<item><title>Ep 2</title><enclosure url="https://ex.com/2.mp3"/></item>
+<item><title>Ep 3</title><enclosure url="https://ex.com/3.mp3"/></item>
+</channel></rss>"##.as_bytes();
+        let f = parse(xml, 2).unwrap();
+        assert_eq!(f.title, "Resiliente");
+        assert_eq!(f.items.len(), 2);
+        assert_eq!(f.items[0].title, "Ep 1");
+        assert_eq!(f.items[0].desc, "Linha 1\nLinha 2");
+        assert_eq!(f.items[0].img, "https://ex.com/m1.jpg");
+        assert_eq!(f.items[1].title, "Ep 2");
     }
 }

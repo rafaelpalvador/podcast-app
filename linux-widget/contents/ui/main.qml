@@ -70,14 +70,19 @@ PlasmoidItem {
             if (source.indexOf("#ler") > 0) root.readState(data["exit code"], data["stdout"] || "");
         }
     }
-    function sh(cmd, tag) { shell.connectSource(cmd + " #" + tag + Date.now()); }
+    property int shSeq: 0
+    function sh(cmd, tag) { shell.connectSource(cmd + " #" + tag + (++shSeq)); }
 
     function readState(code, out) {
-        var parts = (out || "").split("@@");
-        var alive = parseFloat((parts[1] || "").trim()) || 0;
-        if (!parts[0] || parts[0].indexOf("{") < 0) { running = Date.now() - alive < 6000; return; }
+        var s = out || "";
+        var sep = "\n@@POD_VIVO@@\n";
+        var idx = s.lastIndexOf(sep);
+        var jsonPart = idx >= 0 ? s.slice(0, idx) : s;
+        var alivePart = idx >= 0 ? s.slice(idx + sep.length) : "";
+        var alive = parseFloat(alivePart.trim()) || 0;
+        if (!jsonPart || jsonPart.indexOf("{") < 0) { running = Date.now() - alive < 6000; return; }
         try {
-            var o = JSON.parse(parts[0]);
+            var o = JSON.parse(jsonPart);
             // sinal de vida gravado pelo app a cada 2 s (arquivo "vivo"); mais de 6 s parado = app fechado
             running = Date.now() - Math.max(alive, o.t || 0) < 6000;
             if (!running) o.playing = false;
@@ -90,7 +95,7 @@ PlasmoidItem {
         id: poll
         interval: root.playing || root.sending ? 1000 : 2500
         repeat: true; running: true; triggeredOnStart: true
-        onTriggered: root.sh("sh -c 'cat \"" + root.dir + "/agora.json\" 2>/dev/null; echo @@; cat \"" + root.dir + "/vivo\" 2>/dev/null'", "ler")
+        onTriggered: root.sh("sh -c 'cat \"" + root.dir + "/agora.json\" 2>/dev/null; printf \"\\n@@POD_VIVO@@\\n\"; cat \"" + root.dir + "/vivo\" 2>/dev/null'", "ler")
     }
     Timer { interval: 500; repeat: true; running: root.playing; onTriggered: root.nowMs = Date.now() }
 
@@ -116,7 +121,7 @@ PlasmoidItem {
     }
     function toggle() { if (hasNow) cmd("--alternar"); else openApp(""); }
     function skip(sec) { if (running) cmd("--pular " + Math.round(sec)); }
-    function seekFrac(f) { if (running && nowDur > 0) cmd("--posicao " + Math.round(f * nowDur)); }
+    function seekFrac(f) { if (running && nowDur > 0) cmd("--posicao " + Math.round(Math.max(0, Math.min(1, f)) * nowDur)); }
     function playId(id) { if (!/^[A-Za-z0-9_-]+$/.test(id)) return; if (running) cmd("--tocar " + id); else openApp("--tocar " + id); }
 
     Plasmoid.contextualActions: [
@@ -169,7 +174,7 @@ PlasmoidItem {
             layer.effect: MultiEffect { maskEnabled: true; maskSource: cardMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
 
             Rectangle { anchors.fill: parent; color: "#000000" }
-            Image { id: glowSrc; anchors.fill: parent; source: root.nowArt; sourceSize: Qt.size(96, 96); fillMode: Image.PreserveAspectCrop; visible: false }
+            Image { id: glowSrc; anchors.fill: parent; source: root.nowArt; sourceSize: Qt.size(96, 96); fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: false }
             MultiEffect {
                 anchors.fill: parent; source: glowSrc
                 visible: Plasmoid.configuration.showCoverGlow && root.nowArt !== "" && !full.mini
@@ -188,7 +193,7 @@ PlasmoidItem {
             Item {
                 anchors.fill: parent
                 visible: full.mini && root.hasNow
-                Image { anchors.fill: parent; source: root.nowArt; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                Image { anchors.fill: parent; source: root.nowArt; sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openApp("") }
                 Rectangle {
                     anchors.fill: parent
@@ -235,6 +240,8 @@ PlasmoidItem {
                         Kirigami.ShadowedImage {
                             anchors.fill: parent
                             source: root.nowArt
+                            sourceSize: Qt.size(256, 256)
+                            asynchronous: true
                             radius: full.wide ? 18 : 12
                             shadow.size: full.wide ? 18 : 8
                             shadow.color: Qt.rgba(0, 0, 0, 0.5)
@@ -309,7 +316,7 @@ PlasmoidItem {
                             id: seekArea
                             anchors.fill: parent; hoverEnabled: true
                             cursorShape: root.running ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: function(ev) { root.seekFrac(ev.x / width); }
+                            onClicked: function(ev) { if (width > 0) root.seekFrac(ev.x / width); }
                         }
                     }
                     RowLayout {
@@ -331,7 +338,7 @@ PlasmoidItem {
                     Item { Layout.preferredWidth: full.width < 340 ? 6 : 14 }
                     IconButton { app: root; icon: "media-seek-forward"; label: String(root.fwd); onClicked: root.skip(root.fwd); enabled: root.running }
                     Item { Layout.fillWidth: true }
-                    PillButton { app: root; text: root.queue.length ? "Fila " + root.queue.length : "Fila"; enabled: root.queue.length > 0; onClicked: root.playId(root.queue[0].id) }
+                    PillButton { app: root; text: root.queue.length ? "Fila " + root.queue.length : "Fila"; enabled: root.queue.length > 0; onClicked: { if (root.queue.length) root.playId(root.queue[0].id); } }
                 }
 
                 ColumnLayout {
@@ -377,7 +384,7 @@ PlasmoidItem {
                                     spacing: 10
                                     Kirigami.ShadowedImage {
                                         Layout.preferredWidth: 38; Layout.preferredHeight: 38
-                                        source: modelData.art || ""; radius: 8; color: root.grp
+                                        source: modelData.art || ""; sourceSize: Qt.size(96, 96); asynchronous: true; radius: 8; color: root.grp
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true

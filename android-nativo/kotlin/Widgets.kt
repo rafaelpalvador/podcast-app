@@ -28,7 +28,14 @@ class WidgetActions : BroadcastReceiver() {
         val p = PlaybackService.instance?.exo
         if (p == null || p.mediaItemCount == 0) { Widgets.openApp(context, "continuar"); return }
         when (intent.action) {
-            "app.rafael.podcast.TOGGLE" -> if (p.isPlaying) p.pause() else p.play()
+            "app.rafael.podcast.TOGGLE" -> {
+                if (p.isPlaying) p.pause()
+                else {
+                    if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) p.prepare()
+                    if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0)
+                    p.play()
+                }
+            }
             "app.rafael.podcast.BACK" -> p.seekTo(maxOf(0L, p.currentPosition - PlaybackService.backMs))
             "app.rafael.podcast.FWD" -> p.seekTo(p.currentPosition + PlaybackService.fwdMs)
         }

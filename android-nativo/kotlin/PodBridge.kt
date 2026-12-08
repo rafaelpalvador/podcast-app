@@ -44,9 +44,13 @@ object PodState {
     fun takeListen(): String = synchronized(listen) {
         val o = JSONObject(); for ((k, v) in listen) o.put(k, JSONArray().put(v[0]).put(v[1])); listen.clear(); o.toString()
     }
+    private var lastSavedJson: String = ""
     fun saveLast(ctx: Context) {
-        val now = System.currentTimeMillis(); if (now - lastSave < 5000) return; lastSave = now
-        ctx.getSharedPreferences("podcast", Context.MODE_PRIVATE).edit().putString("last", json).apply()
+        val cur = json
+        val now = System.currentTimeMillis()
+        if (cur == lastSavedJson || now - lastSave < 5000) return
+        lastSave = now; lastSavedJson = cur
+        ctx.getSharedPreferences("podcast", Context.MODE_PRIVATE).edit().putString("last", cur).apply()
     }
 }
 
@@ -56,6 +60,7 @@ class PodBridge(private val ctx: Context, private val web: WebView) {
     private val main = Handler(Looper.getMainLooper())
     private var controller: MediaController? = null
     private val pending = ArrayList<(ExoPlayer) -> Unit>()
+    private var flushTries = 0
 
     init { main.post { connect() } }
 
@@ -64,13 +69,17 @@ class PodBridge(private val ctx: Context, private val web: WebView) {
         val future = MediaController.Builder(ctx, token).buildAsync()
         future.addListener({
             try { controller = future.get() } catch (_: Exception) { }
+            flushTries = 0
             flush()
         }, ContextCompat.getMainExecutor(ctx))
     }
 
     private fun flush() {
         val p = PlaybackService.instance?.exo
-        if (p == null) { main.postDelayed({ flush() }, 200); return }
+        if (p == null) {
+            if (++flushTries <= 50) main.postDelayed({ flush() }, 200)
+            return
+        }
         val list = ArrayList(pending); pending.clear()
         list.forEach { try { it(p) } catch (_: Exception) { } }
     }
@@ -78,7 +87,11 @@ class PodBridge(private val ctx: Context, private val web: WebView) {
     private fun run(fn: (ExoPlayer) -> Unit) {
         main.post {
             val p = PlaybackService.instance?.exo
-            if (p != null && controller != null) { try { fn(p) } catch (_: Exception) { } } else pending.add(fn)
+            if (p != null && controller != null) { try { fn(p) } catch (_: Exception) { } }
+            else {
+                pending.add(fn)
+                if (controller == null && pending.size == 1) connect()
+            }
         }
     }
 
@@ -94,7 +107,7 @@ class PodBridge(private val ctx: Context, private val web: WebView) {
 
     private fun items(a: JSONArray): List<MediaItem> = (0 until a.length()).map { item(a.getJSONObject(it)) }
 
-    fun emit() { main.post { web.evaluateJavascript("window.__podEvt&&window.__podEvt()", null) } }
+    fun emit() { main.post { try { web.evaluateJavascript("window.__podEvt&&window.__podEvt()", null) } catch (_: Exception) { } } }
 
     @JavascriptInterface fun available(): Boolean = true
     @JavascriptInterface fun alive(): Boolean = (PlaybackService.instance?.exo?.mediaItemCount ?: 0) > 0
@@ -105,10 +118,12 @@ class PodBridge(private val ctx: Context, private val web: WebView) {
     }
 
     @JavascriptInterface fun load(json: String) {
-        val o = JSONObject(json)
+        val o = try { JSONObject(json) } catch (_: Exception) { return }
         run { p ->
+            val list = items(o.getJSONArray("items"))
+            if (list.isEmpty()) return@run
             PodState.error = ""
-            p.setMediaItems(items(o.getJSONArray("items")), 0, o.optLong("startMs", 0L))
+            p.setMediaItems(list, 0, o.optLong("startMs", 0L))
             p.playbackParameters = PlaybackParameters(o.optDouble("speed", 1.0).toFloat())
             p.prepare()
             p.playWhenReady = o.optBoolean("play", true)
@@ -117,19 +132,24 @@ class PodBridge(private val ctx: Context, private val web: WebView) {
     }
 
     @JavascriptInterface fun setQueue(json: String) {
-        val a = JSONArray(json)
+        val a = try { JSONArray(json) } catch (_: Exception) { return }
         run { p ->
+            if (p.mediaItemCount == 0) return@run
             val from = p.currentMediaItemIndex + 1
             if (from < p.mediaItemCount) p.removeMediaItems(from, p.mediaItemCount)
             p.addMediaItems(items(a))
         }
     }
 
-    @JavascriptInterface fun play() = run { p -> if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0); p.play() }
+    @JavascriptInterface fun play() = run { p ->
+        if (p.playbackState == androidx.media3.common.Player.STATE_IDLE && p.mediaItemCount > 0) p.prepare()
+        if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0)
+        p.play()
+    }
     @JavascriptInterface fun pause() = run { p -> p.pause() }
-    @JavascriptInterface fun seekTo(ms: Double) = run { p -> p.seekTo(ms.toLong()) }
+    @JavascriptInterface fun seekTo(ms: Double) = run { p -> p.seekTo(maxOf(0L, ms.toLong())) }
     @JavascriptInterface fun skip(ms: Double) = run { p -> p.seekTo(maxOf(0L, p.currentPosition + ms.toLong())) }
-    @JavascriptInterface fun setSpeed(s: Double) = run { p -> p.playbackParameters = PlaybackParameters(s.toFloat()) }
+    @JavascriptInterface fun setSpeed(s: Double) = run { p -> p.playbackParameters = PlaybackParameters(s.toFloat().coerceIn(0.5f, 4.0f)) }
     @JavascriptInterface fun next() = run { p -> if (p.hasNextMediaItem()) p.seekToNextMediaItem() else { p.pause(); p.seekTo(0) } }
     @JavascriptInterface fun stop() = run { p -> p.stop(); p.clearMediaItems() }
     @JavascriptInterface fun pauseAtEnd(on: Boolean) = run { p -> p.pauseAtEndOfMediaItems = on }
