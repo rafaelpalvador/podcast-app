@@ -724,23 +724,34 @@ window.addEventListener('popstate', setRoute);
 const activeTab = () => view === 'chart' ? 'disc' : view === 'show' || view === 'smart' || view === 'folder' ? 'lib' : view === 'player' ? null : view;
 
 // ---------------------------------------------------------------- componentes
-// Capas no tamanho em que aparecem: o Rust baixa uma vez, reduz e guarda em disco (protocolo thumb:)
+// Capas no tamanho em que aparecem: 3 faixas para maximizar reuso de cache;
+// mzstatic já entrega JPEG pequeno direto da CDN (HTTP/3 nativo do WebView); feeds RSS passam pelo protocolo thumb:
 const DPR = Math.min(window.devicePixelRatio || 2, 2.5);
-const TB = [64, 128, 192, 256, 384, 512, 768];
+const TB = [160, 320, 640];
 const HAS_THUMB = !!(T && T.core && T.core.convertFileSrc);
+const MZ_RE = /\/(\d+)x(\d+)(bb|cc|sr)?\.(jpg|jpeg|png|webp)(\?.*)?$/i;
+function thumbPx(cssPx) { const want = (cssPx || 96) * DPR; return TB.find(b => b >= want) || 640; }
+function mzResize(url, px) { return url.replace(MZ_RE, (m, w) => +w > px ? '/' + px + 'x' + px + 'bb.jpg' : m); }
+function thumbUrl(url, px) {
+  if (!url || !/^https?:/i.test(url)) return url || '';
+  const u = mzResize(url, px);
+  return HAS_THUMB ? T.core.convertFileSrc(u, 'thumb') + '?s=' + px : u;
+}
 function th(url, cssPx) {
   if (!url || !/^https?:/i.test(url)) return url || '';
-  const want = (cssPx || 96) * DPR, px = TB.find(b => b >= want) || 768;
-  const u = url.replace(/\/(\d+)x(\d+)(bb|cc|sr)?\.(jpg|jpeg|png|webp)(\?.*)?$/i, (m, w) => +w > px ? '/' + px + 'x' + px + 'bb.jpg' : m); // mzstatic já entrega no tamanho pedido
+  const px = thumbPx(cssPx);
+  const u = mzResize(url, px);
+  if (/^https?:\/\/[^/]*mzstatic\.com\//i.test(u) && MZ_RE.test(u)) return u;
   return HAS_THUMB ? T.core.convertFileSrc(u, 'thumb') + '?s=' + px : u;
 }
 const PH = '<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5a5 5 0 0 0-5 5v3a5 5 0 0 0 10 0v-3a5 5 0 0 0-5-5z"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v2"/></svg>';
-const BAD_IMG = new Set();
-window.__badImg = el => { if (!el) return; const s = el.getAttribute('src'); if (s) BAD_IMG.add(s); el.remove(); };
+const BAD_IMG = new Map();
+window.__badImg = el => { if (!el) return; const s = el.getAttribute('src'); if (s) BAD_IMG.set(s, Date.now()); el.remove(); };
+const isBadImg = src => { const t = BAD_IMG.get(src); if (!t) return false; if (Date.now() - t > 15000) { BAD_IMG.delete(src); return false; } return true; };
 function cov(img, title, size, rad, fs) {
   const px = /px$/.test(size) ? parseFloat(size) : (fs || 16) * 9;
   const src = img ? th(img, px) : '';
-  return `<span class="cov" style="width:${size};height:${size};${rad ? 'border-radius:' + rad + ';' : ''}">${PH}${src && !BAD_IMG.has(src) ? `<img src="${esc(src)}" loading="lazy" decoding="async" alt="" onload="this.classList.add('in')" onerror="window.__badImg(this)">` : ''}</span>`;
+  return `<span class="cov" style="width:${size};height:${size};${rad ? 'border-radius:' + rad + ';' : ''}">${PH}${src && !isBadImg(src) ? `<img src="${esc(src)}" decoding="async" alt="" onload="this.classList.add('in')" onerror="window.__badImg(this)">` : ''}</span>`;
 }
 const epImg = e => e.img || (sub(e.feed) || PREV[e.feed] || {}).image || '';
 const feedTitle = url => (sub(url) || PREV[url] || {}).title || '';
@@ -1395,7 +1406,7 @@ async function fetchTint(url) {
   let dec = null;
   try {
     let blob;
-    try { if (!HAS_THUMB) throw 0; const r = await fetch(th(url, 24)); if (!r.ok) throw 0; blob = await r.blob(); }
+    try { if (!HAS_THUMB) throw 0; const r = await fetch(thumbUrl(url, 160)); if (!r.ok) throw 0; blob = await r.blob(); }
     catch (x) { const r = await inv('http_req', { method: 'GET', url, headers: {}, body: null }); blob = new Blob([b64d(r.body)]); }
     dec = await decodeBlob24(blob);
     const cv = document.createElement('canvas'); cv.width = cv.height = 24; const cx = cv.getContext('2d'); cx.drawImage(dec.src, 0, 0, 24, 24);
@@ -1484,6 +1495,7 @@ $('#main').addEventListener('scroll', e => { mainY = e.currentTarget.scrollTop; 
 const WIDE = matchMedia('(min-width: 900px)');
 WIDE.addEventListener('change', () => { lastSide = lastTabs = ''; render(); });
 let lastAcc = '', lastSide = '', lastTabs = '', lastNav = '';
+function revealReady(el) { if (!el) return; el.querySelectorAll('.cov img:not(.in)').forEach(im => { if (im.complete && im.naturalWidth > 0) im.classList.add('in'); }); }
 function render() {
   if (renderRaf) { cancelAnimationFrame(renderRaf); renderRaf = 0; }
   // só mexe no que mudou: trocar uma variável CSS invalida o estilo da página inteira
@@ -1491,8 +1503,10 @@ function render() {
   document.body.classList.toggle('glass-on', db.set.glass !== false);
   const v = V[view] ? view : 'home';
   const html = V[v]();
-  if (lastView !== v) { $('#main').innerHTML = html; lastView = v; mainY = 0; } else morph($('#main'), html);
-  $('#main').classList.toggle('tint', v === 'player'); document.body.classList.toggle('pvmode', v === 'player');
+  const mainEl = $('#main');
+  if (lastView !== v) { mainEl.innerHTML = html; lastView = v; mainY = 0; } else morph(mainEl, html);
+  revealReady(mainEl);
+  mainEl.classList.toggle('tint', v === 'player'); document.body.classList.toggle('pvmode', v === 'player');
   const at = activeTab();
   const inboxN = db.inbox.filter(id => ep(id)).length;
   const sideHtml = !WIDE.matches ? '' : `<div class="row" style="padding:0 10px 24px;gap:10px">${LOGO(34)}<b style="font-size:20px;letter-spacing:-.03em">Podcast</b></div>

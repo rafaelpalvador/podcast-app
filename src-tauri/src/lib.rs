@@ -22,7 +22,7 @@ pub(crate) fn net() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(12))
             .pool_idle_timeout(std::time::Duration::from_secs(90))
-            .pool_max_idle_per_host(6)
+            .pool_max_idle_per_host(12)
             .tcp_keepalive(std::time::Duration::from_secs(60))
             .user_agent("PodcastApp/0.1 (app pessoal; +https://github.com/rafaelpalvador/podcast-app)")
             .build()
