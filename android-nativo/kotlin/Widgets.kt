@@ -64,7 +64,7 @@ object Widgets {
         try {
             val m = AppWidgetManager.getInstance(ctx)
             val title = PodState.title.ifEmpty { "Nada tocando" }
-            val show = if (PodState.title.isEmpty()) "Toque para abrir o Podcast" else PodState.show
+            val show = if (PodState.title.isEmpty()) "Toque para abrir o Akusma" else PodState.show
             val playIcon = if (PodState.playing) R.drawable.ic_w_pause else R.drawable.ic_w_play
             val info = try { JSONObject(ctx.getSharedPreferences("podcast", Context.MODE_PRIVATE).getString("widget", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
 

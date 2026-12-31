@@ -1,6 +1,6 @@
 {
  "$schema": "https://schema.tauri.app/config/2",
- "productName": "Podcast",
+ "productName": "Akusma",
  "mainBinaryName": "Podcast",
  "version": "0.1.0",
  "identifier": "app.rafael.podcast",
@@ -11,7 +11,7 @@
   "withGlobalTauri": true,
   "windows": [
    {
-    "title": "Podcast",
+    "title": "Akusma",
     "width": 1280,
     "height": 820,
     "minWidth": 380,
@@ -43,7 +43,7 @@
    "icons/icon.ico"
   ],
   "category": "Music",
-  "shortDescription": "App de podcast pessoal",
+  "shortDescription": "Akusma: o som sem rosto",
   "linux": {
    "appimage": {
     "bundleMediaFramework": true
@@ -62,6 +62,6 @@
     ]
    }
   },
-  "longDescription": "App de podcast pessoal: biblioteca, fila, descobrir, estatísticas e sincronização pelo GitHub."
+  "longDescription": "Akusma, o som sem rosto: player de podcast local-first com ditos guardados, Brief, mapa de tendencias e sincronizacao opcional pelo GitHub. Sem contas, sem anuncios."
  }
 }
