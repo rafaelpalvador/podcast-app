@@ -38,8 +38,8 @@ const entDec = s => { if (s.indexOf('&') < 0) return s; const ta = entDec.ta || 
 const stripHtml = h => entDec(String(h || '').replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, '\n').replace(/<[^>]*>/g, ' ')).replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n[\s]*/g, '\n').trim();
 const hap = (ms = 8) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } };
 let toastT;
-function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2600); }
-function modal(html) { const b = $('#mbox'); b.innerHTML = html; b.style.transform = ''; b.scrollTop = 0; $('#modal').classList.add('show'); }
+function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = (typeof trText === 'function' ? trText(m) : m); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2600); }
+function modal(html) { const b = $('#mbox'); b.innerHTML = html; if (typeof trNode === 'function') trNode(b); b.style.transform = ''; b.scrollTop = 0; $('#modal').classList.add('show'); }
 function closeModal() { const b = $('#mbox'); b.style.transform = ''; b.style.transition = ''; $('#modal').classList.remove('show'); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; } }
@@ -69,26 +69,26 @@ const I = {
   folder: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`,
   smart: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h10M17 9l2 2 3-4"/></svg>`,
   tab: {
-    home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg>',
+    home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3q2 9 0 18M9 3q2 9 0 18M19 3q-2 9 0 18M15 3q-2 9 0 18"/><path d="M11 9.5 14.5 12 11 14.5z" fill="currentColor" stroke="none"/></svg>',
     lib: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
     disc: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
-    stats: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
+    ditos: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 5a5 5 0 1 0 2 8.5M17 5a5 5 0 1 0 2 8.5"/><circle cx="8" cy="10.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
     set: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
   }
 };
-const LOGO = s => `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#14161B"/><circle cx="40" cy="50" r="21" fill="var(--acc)"/><path d="M35.5 41.5 L49 50 L35.5 58.5 Z" fill="#14161B" stroke="#14161B" stroke-width="2.5" stroke-linejoin="round"/><path d="M65.2 30.3 A32 32 0 0 1 65.2 69.7" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round"/><path d="M77.3 26.7 A44 44 0 0 1 77.3 73.3" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" opacity="0.5"/></svg>`;
+const LOGO = s => `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#0A0A0C"/><g transform="translate(14 14) scale(0.72)"><path d="M16 8 Q24 50 16 92 M32 8 Q40 50 32 92" stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M84 8 Q76 50 84 92 M68 8 Q60 50 68 92" stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M44 34 L63 50 L44 66 Z" fill="#F5B544"/></g></svg>`;
 
 // ---------------------------------------------------------------- dados
 const DEV = localStorage.getItem('pc:dev') || (() => { const d = 'd' + rid(); localStorage.setItem('pc:dev', d); return d; })();
 const DEF = {
   subs: {}, eps: {}, prog: {}, inbox: [], queue: [], archived: {}, snips: [], snipGone: {}, gone: {}, stats: {}, cur: null,
-  lists: { inboxT: 0, queueT: 0, smartT: 0, setT: 0 },
+  lists: { inboxT: 0, queueT: 0, smartT: 0, setT: 0 }, favEps: {}, mode: '',
   smart: [
     { id: 's1', name: 'Curtos para o trajeto', max: 25, unplayed: true, dl: false, folder: '' },
     { id: 's2', name: 'Começados e esquecidos', started: true, days: 14 },
     { id: 's3', name: 'Novos da semana', unplayed: true, recent: 7 }
   ],
-  set: { speed: 1, back: 15, fwd: 30, cont: true, resume5: true, inbox: true, archDays: 14, delPlayed: true, keep: 3, refreshStart: true, stats: true, accent: '#F5B544', country: 'br', tab: 'home', glass: true }
+  set: { speed: 1, back: 15, fwd: 30, cont: true, resume5: true, inbox: true, inboxLimit: 1, archDays: 14, delPlayed: true, keep: 3, refreshStart: true, stats: true, accent: '#F5B544', country: 'br', tab: 'home', glass: true, lang: '', bedtime: '', newsFeeds: [], healthOn: false, voiceBoost: false, trimSilence: false }
 };
 function load() {
   let j = null; try { j = JSON.parse(localStorage.getItem('pc:db') || 'null'); } catch (e) { }
@@ -227,10 +227,14 @@ async function refreshFeed(url, initial) {
   return n;
 }
 function route(id, s) {
-  const dest = s.ps && s.ps.dest || (db.set.inbox ? 'inbox' : 'queue');
-  if (dest === 'inbox') { if (!db.inbox.includes(id)) { db.inbox.unshift(id); touch('inboxT'); } }
+  const ps = s.ps || {};
+  const dest = ps.dest || (db.set.inbox ? 'inbox' : 'queue');
+  // "Adicionar à fila automaticamente" e "Downloads inteligentes" são regras separadas:
+  // uma decide onde o episódio entra, a outra só baixa o arquivo.
+  if (ps.autoQueue) { if (!db.queue.includes(id)) { db.queue.push(id); touch('queueT'); } }
+  else if (dest === 'inbox') { if (!db.inbox.includes(id)) { db.inbox.unshift(id); touch('inboxT'); } }
   else if (dest === 'queue') { if (!db.queue.includes(id)) { db.queue.push(id); touch('queueT'); } }
-  if (s.ps && s.ps.autodl && dest !== 'archive') download(id, true);
+  if (ps.autodl && dest !== 'archive') download(id, true);
 }
 let refreshing = false;
 async function refreshAll(manual) {
@@ -394,7 +398,7 @@ function podAction() {
 }
 window.__podAction = podAction;
 const X = {}; // capítulos e transcrições carregados {id:{ch:[],tr:[],loading}}
-let pendingSeek = null, sleep = null, lastSave = 0, ptab = 'ch', playSeq = 0, pausedAt = 0, resumeFixT = 0;
+let pendingSeek = null, sleep = null, lastSave = 0, ptab = 'rs', playSeq = 0, pausedAt = 0, resumeFixT = 0;
 const speedFor = e => { const s = e && sub(e.feed); return (s && s.ps && s.ps.speed) || db.set.speed || 1; };
 function cancelResumeFix() { if (resumeFixT) { clearTimeout(resumeFixT); resumeFixT = 0; } }
 async function play(id, at, noAuto) {
@@ -567,11 +571,18 @@ function setMedia(e) {
 }
 // timer de sono + estatísticas (1 tique por segundo)
 let tick = 0;
+let bedtimeDoneDay = '';
 setInterval(() => {
   if (typeof sleep === 'number') {
     if (now() >= sleep) { sleep = null; A.pause(); render(); toast('Timer de sono: boa noite'); }
-    else if (view === 'player') { const st = $('#sleeptxt'); if (st) st.textContent = Math.max(1, Math.ceil((sleep - now()) / 60000)) + ' min'; }
+    else if (view === 'player') { const st = $('#sleeptxt'); if (st) st.textContent = fmtT(Math.ceil((sleep - now()) / 1000)); }
   }
+  // horário de dormir: ao chegar a hora, pausa uma vez por dia (só se estiver tocando)
+  if (db.set.bedtime && db.cur && !A.paused) {
+    const d0 = new Date(), hhmm = String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0');
+    if (hhmm === db.set.bedtime && bedtimeDoneDay !== dayKey(d0)) { bedtimeDoneDay = dayKey(d0); sleep = null; A.pause(); render(); toast('Horário de dormir: boa noite'); }
+  }
+  clipTick();
   if (NP || A.paused || !db.cur || !db.set.stats) return;
   const e = ep(db.cur); if (!e) return;
   const d = new Date(), k = dayKey(d);
@@ -592,7 +603,9 @@ async function loadExtras(id) {
   const pick = (e.transcripts || []).slice().sort((a, b) => trRank(a.type) - trRank(b.type))[0];
   if (pick) jobs.push(getText(pick.url).then(t => { x.tr = parseTranscript(t, pick.type); }).catch(() => { }));
   await Promise.all(jobs); x.loading = false;
-  if (view === 'player' && db.cur === id) scheduleRender();
+  if (!x.ch.length && x.tr.length) { x.ch = genChapters(x.tr, e); x.chGen = x.ch.length > 0; }
+  x.summary = localSummary(e, x.tr);
+  if ((view === 'player' && db.cur === id) || view === 'show') scheduleRender();
 }
 const trRank = t => t.includes('vtt') ? 0 : t.includes('srt') ? 1 : t.includes('json') ? 2 : 3;
 const tsec = s => { const m = s.trim().split(/\s+/)[0].replace(',', '.').split(':').map(Number); const r = m.reduce((a, x) => a * 60 + (isFinite(x) ? x : 0), 0); return isFinite(r) ? r : 0; };
@@ -636,7 +649,7 @@ function saveSnip() {
   const at = A.currentTime, x = X[id];
   let q = '';
   if (x && x.tr.length) q = x.tr.filter(c => c.at >= at - 25 && c.at <= at + 3).map(c => c.t).join(' ').slice(0, 400);
-  db.snips.unshift({ id: rid(), ep: id, feed: ep(id).feed, at, q, created: now() });
+  db.snips.unshift({ id: rid(), ep: id, feed: ep(id).feed, at, start: Math.max(0, at - 20), end: at + 40, q, title: '', note: '', col: '', created: now(), updated: now() });
   statsVer++; save(); toast('Momento salvo em ' + fmtT(at)); if (view === 'player' || view === 'home') render();
 }
 function snipsMarkdown() {
@@ -644,15 +657,560 @@ function snipsMarkdown() {
   for (const s of db.snips) {
     const e = ep(s.ep), p = sub(s.feed);
     md += '## ' + (p ? p.title : 'Podcast') + ' — ' + (e ? e.title : '') + '\n\n';
+    if (s.title) md += '### ' + s.title + '\n\n';
     if (s.q) md += '> ' + s.q + '\n\n';
+    if (s.note) md += s.note + '\n\n';
+    if (s.col) md += '- Coleção: ' + s.col + '\n';
     md += '- Momento: ' + fmtT(s.at) + (e ? ' · [ouvir](' + e.url + '#t=' + Math.floor(s.at) + ')' : '') + '\n- Salvo em: ' + new Date(s.created).toLocaleString('pt-BR') + '\n\n';
   }
   return md;
 }
 
+
+// ---------------------------------------------------------------- Brink local-first
+// Resumo extrativo, capítulos da transcrição publicada, notícias dos RSS do usuário,
+// modos por contexto, clips/Brief, favoritos. Nada sai do aparelho além dos feeds
+// que o próprio app já busca (podcasts e os RSS de notícias que ele escolher).
+const STOP = new Set(('a o e de da do das dos em no na nos nas um uma uns umas para por com sem que se ao aos à às é são foi ser ter como mais mas ou quando muito já só também pelo pela pelos pelas esse essa isso este esta ele ela eles elas você vocês nós eu meu minha seu sua dele dela sobre entre depois antes até desde onde quem qual quais porque pois então assim apenas ainda mesmo outro outra outros outras cada todo toda todos todas pode podem vai vão faz feito dia ano anos vez vezes coisa coisas gente forma parte caso ponto lado tipo conta relação sistema trabalho vida mundo tempo forma').split(' '));
+const wordsOf = t => (String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []).filter(w => !STOP.has(w));
+function sentencesOf(t) {
+  return String(t || '').replace(/\s+/g, ' ').split(/(?<=[.!?…])\s+/).map(x => x.trim()).filter(x => x.length >= 40 && x.length <= 320);
+}
+// Resumo local: pontua frases da descrição (e da transcrição publicada) pelas
+// palavras do título e pelas mais repetidas, e devolve as melhores em ordem.
+function localSummary(e, tr) {
+  if (!e) return '';
+  const desc = sentencesOf(e.desc || '');
+  const trText = (tr || []).map(c => c.t).join(' ');
+  const trS = sentencesOf(trText);
+  const pool = desc.length >= 2 ? desc : desc.concat(trS);
+  if (!pool.length) return (e.desc || '').slice(0, 280);
+  if (pool.length <= 3) return pool.join(' ');
+  const freq = {}; wordsOf(pool.join(' ')).forEach(w => freq[w] = (freq[w] || 0) + 1);
+  const titleW = new Set(wordsOf(e.title));
+  const scored = pool.map((s, i) => {
+    const ws = wordsOf(s); if (!ws.length) return { s, i, v: 0 };
+    let v = ws.reduce((a, w) => a + Math.min(freq[w] || 0, 6) + (titleW.has(w) ? 4 : 0), 0) / Math.sqrt(ws.length);
+    if (i < 2) v *= 1.25; // abertura costuma resumir o episódio
+    return { s, i, v };
+  });
+  const pick = scored.slice().sort((a, b) => b.v - a.v).slice(0, 3).sort((a, b) => a.i - b.i);
+  return pick.map(x => x.s).join(' ');
+}
+// Capítulos gerados da transcrição publicada: corta em blocos de ~6 min numa
+// fronteira de frase e titula pelo tema mais repetido do bloco.
+function genChapters(tr, e) {
+  const cues = (tr || []).filter(c => c.at >= 0);
+  if (cues.length < 12) return [];
+  const dur = (e && e.dur) || cues[cues.length - 1].at;
+  if (dur < 600) return [];
+  const step = Math.max(300, Math.min(600, dur / 8));
+  const out = []; let start = 0, buf = [];
+  const titleOf = txt => {
+    const extra = new Set(['falamos', 'episódio', 'episodio', 'hoje', 'semana', 'exemplos', 'concretos', 'dados', 'novos', 'nova', 'coisa', 'gente']);
+    const f = {};
+    (String(txt).toLowerCase().match(/[\p{L}]{4,}/gu) || []).forEach(w => {
+      const k = w.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!STOP.has(k) && !extra.has(w) && !extra.has(k)) f[w] = (f[w] || 0) + 1;
+    });
+    const top = Object.entries(f).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+    return top.length ? top.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Trecho';
+  };
+  for (const c of cues) {
+    if (c.at - start >= step && buf.length) { out.push({ at: start, t: titleOf(buf.join(' ')), gen: true }); start = c.at; buf = []; }
+    buf.push(c.t);
+  }
+  if (buf.length) out.push({ at: start, t: titleOf(buf.join(' ')), gen: true });
+  return out.length > 1 ? out : [];
+}
+// Notícias relacionadas: só dos RSS que o Rafa cadastrar em Ajustes, filtradas aqui.
+const NEWS = { items: [], at: 0, loading: false };
+function parseNews(xml, src) {
+  const d = new DOMParser().parseFromString(xml, 'text/xml');
+  const items = Array.from(d.getElementsByTagName('item')).map(it => ({
+    title: ktext(it, 'title'), link: ktext(it, 'link'), date: Date.parse(ktext(it, 'pubDate')) || 0,
+    desc: stripHtml(ktext(it, 'description')).slice(0, 220), src
+  }));
+  if (items.length) return items;
+  return Array.from(d.getElementsByTagName('entry')).map(it => {
+    const l = Array.from(it.getElementsByTagName('link')).find(x => x.getAttribute('href'));
+    return { title: ktext(it, 'title'), link: l ? l.getAttribute('href') : '', date: Date.parse(ktext(it, 'updated') || ktext(it, 'published')) || 0, desc: stripHtml(ktext(it, 'summary')).slice(0, 220), src };
+  });
+}
+async function loadNews(force) {
+  const feeds = (db.set.newsFeeds || []).filter(Boolean);
+  if (!feeds.length || NEWS.loading || (!force && now() - NEWS.at < 30 * 60000)) return;
+  NEWS.loading = true;
+  const all = [];
+  await Promise.allSettled(feeds.map(async u => {
+    const host = (() => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } })();
+    all.push(...parseNews(await getText(u), host));
+  }));
+  NEWS.items = all.filter(x => x.title && x.link).sort((a, b) => b.date - a.date).slice(0, 200);
+  NEWS.at = now(); NEWS.loading = false;
+  if (view === 'player') scheduleRender();
+}
+function relatedNews(e) {
+  if (!e || !NEWS.items.length) return [];
+  const kw = new Set([...wordsOf(e.title), ...wordsOf((sub(e.feed) || {}).cat || '')]);
+  return NEWS.items.map(n => ({ n, v: wordsOf(n.title + ' ' + n.desc).filter(w => kw.has(w)).length }))
+    .filter(x => x.v > 0).sort((a, b) => b.v - a.v || b.n.date - a.n.date).slice(0, 5).map(x => x.n);
+}
+// Modos por contexto: filtram e ordenam episódios de verdade, sem recomendação externa.
+const MODES = [
+  ['trajeto', 'Trajeto', 'Curtos e baixados, para não gastar dados'],
+  ['caminhada', 'Caminhada', 'De 20 a 45 min, novos primeiro'],
+  ['foco', 'Foco', 'Longos e densos, para mergulhar'],
+  ['noite', 'Noite', 'Calmos e começados, com timer de sono']
+];
+function modeEps(mode) {
+  const all = Object.keys(db.eps).filter(id => sub(ep(id).feed) && !isDone(id));
+  const byDate = (a, b) => (ep(b).date || 0) - (ep(a).date || 0);
+  if (mode === 'trajeto') return all.filter(id => ep(id).dur && ep(id).dur <= 25 * 60).sort((a, b) => (DL[b] ? 1 : 0) - (DL[a] ? 1 : 0) || byDate(a, b)).slice(0, 8);
+  if (mode === 'caminhada') return all.filter(id => ep(id).dur >= 20 * 60 && ep(id).dur <= 45 * 60).sort(byDate).slice(0, 8);
+  if (mode === 'foco') return all.filter(id => ep(id).dur >= 45 * 60).sort(byDate).slice(0, 8);
+  if (mode === 'noite') return all.filter(id => posOf(id) > 5 || (ep(id).dur && ep(id).dur <= 40 * 60)).sort((a, b) => (posOf(b) ? 1 : 0) - (posOf(a) ? 1 : 0) || byDate(a, b)).slice(0, 8);
+  return [];
+}
+// Clips e Brief: tocar trechos (início/fim) em sequência como um episódio próprio.
+let clipSeq = null; // {list:[snipId], i}
+function clipOf(s) { return { start: s.start != null ? s.start : Math.max(0, s.at - 20), end: s.end != null ? s.end : s.at + 40 }; }
+function playClip(snipId, seq) {
+  const s = db.snips.find(y => y.id === snipId); if (!s || !ep(s.ep)) return;
+  clipSeq = seq || { list: [snipId], i: 0 };
+  play(s.ep, clipOf(s).start); go('player');
+  toast('Clip ' + (clipSeq.i + 1) + ' de ' + clipSeq.list.length + ' · ' + fmtT(clipOf(s).start) + '–' + fmtT(clipOf(s).end));
+}
+function clipTick() {
+  if (!clipSeq || !db.cur || A.paused) return;
+  const s = db.snips.find(y => y.id === clipSeq.list[clipSeq.i]);
+  if (!s || s.ep !== db.cur) { clipSeq = null; return; }
+  if (A.currentTime >= clipOf(s).end) {
+    if (clipSeq.i + 1 < clipSeq.list.length) { clipSeq.i++; playClip(clipSeq.list[clipSeq.i], clipSeq); }
+    else { clipSeq = null; A.pause(); toast('Brief terminou'); render(); }
+  }
+}
+const favOf = id => !!(db.favEps && db.favEps[id]);
+let snipSort = 'date', snipCol = '';
+function snipsSorted(list) {
+  const l = (list || db.snips).filter(s => !snipCol || (s.col || '') === snipCol);
+  if (snipSort === 'at') return l.slice().sort((a, b) => a.at - b.at);
+  if (snipSort === 'ep') return l.slice().sort((a, b) => (feedTitle(a.feed) + ((ep(a.ep) || {}).title || '')).localeCompare(feedTitle(b.feed) + ((ep(b.ep) || {}).title || ''), 'pt-BR'));
+  return l.slice().sort((a, b) => b.created - a.created);
+}
+const snipCols = () => [...new Set(db.snips.map(s => s.col).filter(Boolean))].sort();
+// Partilhar a lista por link, sem servidor: os feeds vão codificados no próprio link.
+const b64url = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64url = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
+function shareListLink() {
+  const feeds = Object.values(db.subs).filter(s => !s.local).map(s => s.url);
+  const base = location.href.split('#')[0];
+  return base + '#/lista/' + b64url(JSON.stringify(feeds));
+}
+
+
+// ---------------------------------------------------------------- i18n
+// Quatro idiomas: pt-BR (base), en-GB, fr, de. O padrão segue o sistema;
+// nos Ajustes dá para fixar um idioma. tt(chave) cobre as superfícies principais
+// e novas; trText() traduz o restante da interface por frases, sem tocar no
+// conteúdo do usuário (títulos, descrições, transcrições e notas ficam como estão).
+const LANGS = [['', 'Sistema'], ['pt-BR', 'Português (Brasil)'], ['en-GB', 'English (UK)'], ['fr', 'Français'], ['de', 'Deutsch']];
+function langOf() {
+  const fixed = db.set && db.set.lang;
+  if (fixed) return fixed;
+  const sys = (navigator.language || 'en').toLowerCase();
+  if (sys.startsWith('pt')) return 'pt-BR';
+  if (sys.startsWith('fr')) return 'fr';
+  if (sys.startsWith('de')) return 'de';
+  return 'en-GB';
+}
+const STR = {
+  tab_home: ['Cortina', 'Curtain', 'Rideau', 'Vorhang'], tab_lib: ['Vozes', 'Voices', 'Voix', 'Stimmen'],
+  tab_disc: ['Descobrir', 'Discover', 'Découvrir', 'Entdecken'], tab_ditos: ['Ditos', 'Sayings', 'Dits', 'Sprüche'], tab_stats: ['Estatísticas', 'Statistics', 'Statistiques', 'Statistiken'],
+  tab_set: ['Ajustes', 'Settings', 'Réglages', 'Einstellungen'],
+  mode_trajeto: ['Trajeto', 'Commute', 'Trajet', 'Pendeln'], mode_trajeto_d: ['Curtos e baixados, para não gastar dados', 'Short and downloaded, to save data', 'Courts et téléchargés, pour économiser les données', 'Kurz und heruntergeladen, um Daten zu sparen'],
+  mode_caminhada: ['Caminhada', 'Walking', 'Marche', 'Spazieren'], mode_caminhada_d: ['De 20 a 45 min, novos primeiro', '20 to 45 min, newest first', 'De 20 à 45 min, les plus récents d’abord', '20 bis 45 Min., neueste zuerst'],
+  mode_foco: ['Foco', 'Focus', 'Concentration', 'Fokus'], mode_foco_d: ['Longos e densos, para mergulhar', 'Long and dense, to dive in', 'Longs et denses, pour plonger dedans', 'Lang und dicht, zum Eintauchen'],
+  mode_noite: ['Noite', 'Late Night', 'Nuit', 'Nacht'], mode_noite_d: ['Calmos e começados, com timer de sono', 'Calm and started, with a sleep timer', 'Calmes et commencés, avec minuteur de sommeil', 'Ruhig und begonnen, mit Sleep-Timer'],
+  how_are_you: ['Como queres escutar?', 'How do you want to listen?', 'Comment voulez-vous écouter ?', 'Wie möchtest du hören?'],
+  inbox: ['Chegaram vozes', 'Voices arrived', 'Des voix sont arrivées', 'Stimmen sind angekommen'],
+  up_next: ['A seguir', 'Up Next', 'À suivre', 'Als Nächstes'],
+  clips: ['Clips curtos', 'Short Clips', 'Clips courts', 'Kurze Clips'],
+  moments: ['Ditos guardados', 'Saved sayings', 'Dits gardés', 'Gespeicherte Sprüche'],
+  library: ['Vozes', 'Voices', 'Voix', 'Stimmen'],
+  today: ['Hoje', 'Today', 'Aujourd’hui', 'Heute'],
+  smart_folders: ['Pastas inteligentes', 'Smart Folders', 'Dossiers intelligents', 'Intelligente Ordner'],
+  downloads: ['Baixados', 'Downloads', 'Téléchargements', 'Downloads'],
+  smart_downloads: ['Downloads inteligentes', 'Smart Downloads', 'Téléchargements intelligents', 'Intelligente Downloads'],
+  favourites: ['Favoritos', 'Favourites', 'Favoris', 'Favoriten'],
+  summary: ['Resumo', 'Summary', 'Résumé', 'Zusammenfassung'],
+  chapters: ['Capítulos', 'Chapters', 'Chapitres', 'Kapitel'],
+  transcript: ['Transcrição', 'Transcript', 'Transcription', 'Transkript'],
+  news: ['Notícias', 'News', 'Actualités', 'Nachrichten'],
+  notes: ['Notas', 'Notes', 'Notes', 'Notizen'],
+  language: ['Idioma', 'Language', 'Langue', 'Sprache'],
+  system_lang: ['Sistema', 'System', 'Système', 'System'],
+  tagline: ['o som sem rosto', 'the sound without a face', 'le son sans visage', 'der Klang ohne Gesicht'],
+  behind: ['Atrás da cortina', 'Behind the curtain', 'Derrière le rideau', 'Hinter dem Vorhang'],
+  ditos: ['Ditos guardados', 'Saved sayings', 'Dits gardés', 'Gespeicherte Sprüche'],
+  week: ['A tua semana', 'Your week', 'Votre semaine', 'Deine Woche'],
+  stats_full: ['Estatísticas completas', 'Full statistics', 'Statistiques complètes', 'Alle Statistiken'],
+  listening: ['A escutar', 'Listening', 'À l’écoute', 'Am Hören']
+};
+const LANG_IDX = { 'pt-BR': 0, 'en-GB': 1, fr: 2, de: 3 };
+const tt = k => { const v = STR[k]; return v ? v[LANG_IDX[langOf()]] || v[0] : k; };
+// Frases da interface: [pt-BR, en-GB, fr, de]
+const PHRASES = [
+  ['Início', 'Home', 'Accueil', 'Start'], ['Biblioteca', 'Library', 'Bibliothèque', 'Bibliothek'],
+  ['Estatísticas', 'Statistics', 'Statistiques', 'Statistiken'], ['Ajustes', 'Settings', 'Réglages', 'Einstellungen'],
+  ['Chegaram vozes', 'Voices arrived', 'Des voix sont arrivées', 'Stimmen sind angekommen'], ['A seguir', 'Up Next', 'À suivre', 'Als Nächstes'],
+  ['Clips curtos', 'Short Clips', 'Clips courts', 'Kurze Clips'], ['Ditos guardados', 'Saved sayings', 'Dits gardés', 'Gespeicherte Sprüche'],
+  ['Pastas inteligentes', 'Smart Folders', 'Dossiers intelligents', 'Intelligente Ordner'],
+  ['Baixados', 'Downloads', 'Téléchargés', 'Downloads'], ['Favoritos', 'Favourites', 'Favoris', 'Favoriten'],
+  ['Resumo', 'Summary', 'Résumé', 'Zusammenfassung'], ['Capítulos', 'Chapters', 'Chapitres', 'Kapitel'],
+  ['Transcrição', 'Transcript', 'Transcription', 'Transkript'], ['Notas', 'Notes', 'Notes', 'Notizen'],
+  ['Idioma', 'Language', 'Langue', 'Sprache'], ['Sistema', 'System', 'Système', 'System'],
+  ['Português (Brasil), English (UK), Français, Deutsch. Por padrão, segue o sistema', 'Português (Brasil), English (UK), Français, Deutsch. Follows your system by default', 'Português (Brasil), English (UK), Français, Deutsch. Suit le système par défaut', 'Português (Brasil), English (UK), Français, Deutsch. Folgt standardmäßig dem System'],
+  ['Guarda inscrições, fila, progresso, momentos e estatísticas num gist secreto da sua conta. É assim que o celular e o PC ficam iguais.', 'Stores subscriptions, queue, progress, moments and statistics in a secret gist on your account. That is how phone and PC stay in step.', 'Garde abonnements, file, progression, moments et statistiques dans un gist secret de votre compte. C’est ainsi que téléphone et PC restent synchronisés.', 'Speichert Abos, Warteschlange, Fortschritt, Momente und Statistiken in einem geheimen Gist deines Kontos. So bleiben Handy und PC gleich.'],
+  ['Você tem', 'You have', 'Vous avez', 'Du hast'], ['episódios novos', 'new episodes', 'nouveaux épisodes', 'neue Folgen'],
+  ['episódio novo', 'new episode', 'nouvel épisode', 'neue Folge'], ['esperando', 'waiting', 'en attente', 'warten'],
+  ['Boa noite', 'Good evening', 'Bonsoir', 'Guten Abend'], ['Bom dia', 'Good morning', 'Bonjour', 'Guten Morgen'],
+  ['Boa tarde', 'Good afternoon', 'Bonjour', 'Guten Tag'],
+  ['Continuar', 'Continue', 'Continuer', 'Weiter'], ['Tocando agora', 'Now playing', 'Lecture en cours', 'Läuft gerade'],
+  ['faltam', 'left:', 'reste', 'noch'], ['Arquivar tudo', 'Archive all', 'Tout archiver', 'Alle archivieren'],
+  ['mostrar', 'show', 'afficher', 'anzeigen'], ['Mostrar menos de', 'Show less from', 'Afficher moins de', 'Weniger anzeigen von'],
+  ['Tudo em dia', 'All caught up', 'Tout est à jour', 'Alles erledigt'],
+  ['Episódios novos dos podcasts que você segue aparecem aqui.', 'New episodes from podcasts you follow appear here.', 'Les nouveaux épisodes des podcasts que vous suivez apparaissent ici.', 'Neue Folgen der Podcasts, denen du folgst, erscheinen hier.'],
+  ['A fila está vazia. Deslize um episódio da caixa de entrada para a direita para adicionar.', 'Your queue is empty. Swipe an episode from the inbox to the right to add it.', 'Votre file est vide. Balayez un épisode de la boîte de réception vers la droite pour l’ajouter.', 'Deine Warteschlange ist leer. Wische eine Folge im Posteingang nach rechts, um sie hinzuzufügen.'],
+  ['Arraste pela pega para reordenar. Deslize para a esquerda para remover.', 'Drag by the handle to reorder. Swipe left to remove.', 'Faites glisser par la poignée pour réorganiser. Balayez vers la gauche pour retirer.', 'Ziehe am Griff, um zu sortieren. Wische nach links, um zu entfernen.'],
+  ['Deslize para a direita para pôr na fila, para a esquerda para arquivar.', 'Swipe right to queue, left to archive.', 'Balayez vers la droite pour la file, vers la gauche pour archiver.', 'Nach rechts wischen für die Warteschlange, nach links zum Archivieren.'],
+  ['Ouvir Brief', 'Play Brief', 'Écouter le Brief', 'Brief abspielen'], ['Exportar', 'Export', 'Exporter', 'Exportieren'],
+  ['Os teus ditos como trechos com início e fim. O Brief toca', 'Your moments as clips with a start and end. The Brief plays', 'Vos moments comme des clips avec début et fin. Le Brief lit', 'Deine Momente als Clips mit Anfang und Ende. Der Brief spielt'],
+  ['deles em sequência, como um episódio seu.', 'of them in sequence, like an episode of your own.', 'd’entre eux à la suite, comme votre propre épisode.', 'davon nacheinander, wie eine eigene Folge.'],
+  ['Mais recentes', 'Most recent', 'Plus récents', 'Neueste'], ['Pelo minuto', 'By timestamp', 'Par minute', 'Nach Zeitstempel'],
+  ['Pelo episódio', 'By episode', 'Par épisode', 'Nach Folge'], ['Todas', 'All', 'Toutes', 'Alle'],
+  ['Comece seguindo seus podcasts', 'Start by following your podcasts', 'Commencez par suivre vos podcasts', 'Folge zuerst deinen Podcasts'],
+  ['Buscar podcasts', 'Search podcasts', 'Rechercher des podcasts', 'Podcasts suchen'],
+  ['Importar XML / OPML', 'Import XML / OPML', 'Importer XML / OPML', 'XML / OPML importieren'],
+  ['Podcasts', 'Podcasts', 'Podcasts', 'Podcasts'], ['Recentes', 'Recent', 'Récents', 'Neu'],
+  ['Fila', 'Queue', 'File', 'Warteschlange'], ['Em andamento', 'In Progress', 'En cours', 'Begonnen'],
+  ['Curtos', 'Short', 'Courts', 'Kurz'], ['Novos', 'New', 'Nouveaux', 'Neu'], ['Ouvidos', 'Listened', 'Écoutés', 'Gehört'],
+  ['episódios', 'episodes', 'épisodes', 'Folgen'], ['episódio', 'episode', 'épisode', 'Folge'],
+  ['regra ativa', 'active rule', 'règle active', 'aktive Regel'], ['regras ativas', 'active rules', 'règles actives', 'aktive Regeln'],
+  ['nenhuma regra', 'no rules', 'aucune règle', 'keine Regeln'], ['notas', 'notes', 'notes', 'Notizen'], ['nota', 'note', 'note', 'Notiz'],
+  ['Automáticas pela categoria do feed. Suas pastas manuais continuam abaixo.', 'Automatic, by feed category. Your manual folders stay below.', 'Automatiques, par catégorie du flux. Vos dossiers manuels restent ci-dessous.', 'Automatisch nach Feed-Kategorie. Deine manuellen Ordner bleiben unten.'],
+  ['Pastas', 'Folders', 'Dossiers', 'Ordner'], ['Playlists inteligentes', 'Smart Playlists', 'Playlists intelligentes', 'Intelligente Playlists'],
+  ['Criar regra', 'Create rule', 'Créer une règle', 'Regel erstellen'], ['Inscrições', 'Subscriptions', 'Abonnements', 'Abos'],
+  ['Ver todas', 'See all', 'Tout voir', 'Alle anzeigen'],
+  ['Você ainda não segue nenhum podcast.', 'You do not follow any podcast yet.', 'Vous ne suivez encore aucun podcast.', 'Du folgst noch keinem Podcast.'],
+  ['Descobrir', 'Discover', 'Découvrir', 'Entdecken'], ['Nada por aqui.', 'Nothing here.', 'Rien ici.', 'Nichts hier.'],
+  ['Ordenar momentos', 'Sort moments', 'Trier les moments', 'Momente sortieren'],
+  ['Nenhum momento salvo ainda. No player, toque no marcador para guardar um trecho.', 'No saved moments yet. In the player, tap the bookmark to save a clip.', 'Aucun moment enregistré. Dans le lecteur, touchez le marque-page pour garder un extrait.', 'Noch keine gespeicherten Momente. Tippe im Player auf das Lesezeichen, um einen Ausschnitt zu speichern.'],
+  ['Regras por podcast, separadas:', 'Per-podcast rules, kept separate:', 'Règles par podcast, séparées :', 'Regeln pro Podcast, getrennt:'],
+  ['baixar automaticamente', 'download automatically', 'télécharger automatiquement', 'automatisch herunterladen'],
+  ['só guarda o arquivo,', 'only stores the file,', 'ne fait que stocker le fichier,', 'speichert nur die Datei,'],
+  ['adicionar à fila', 'add to queue', 'ajouter à la file', 'zur Warteschlange hinzufügen'],
+  ['só decide onde o episódio entra. Ajuste em cada podcast, na aba Ajustes dele.', 'only decides where the episode lands. Set it in each podcast’s Settings tab.', 'décide seulement où l’épisode arrive. Réglez-le dans l’onglet Réglages de chaque podcast.', 'entscheidet nur, wo die Folge landet. Stelle es im Einstellungen-Tab jedes Podcasts ein.'],
+  ['baixa os novos', 'downloads new ones', 'télécharge les nouveaux', 'lädt neue herunter'],
+  ['entra na fila sozinho', 'joins the queue by itself', 'entre seul dans la file', 'kommt von selbst in die Warteschlange'],
+  ['Nenhuma regra ativa. Abra um podcast, aba Ajustes, e ligue baixar ou entrar na fila automaticamente.', 'No active rules. Open a podcast, Settings tab, and turn on automatic download or queue.', 'Aucune règle active. Ouvrez un podcast, onglet Réglages, et activez le téléchargement ou la file automatique.', 'Keine aktiven Regeln. Öffne einen Podcast, Tab Einstellungen, und aktiviere Download oder Warteschlange automatisch.'],
+  ['Baixados neste aparelho', 'Downloaded on this device', 'Téléchargés sur cet appareil', 'Auf diesem Gerät heruntergeladen'],
+  ['Nada baixado ainda.', 'Nothing downloaded yet.', 'Rien de téléchargé pour le moment.', 'Noch nichts heruntergeladen.'],
+  ['Episódios', 'Episodes', 'Épisodes', 'Folgen'], ['Ajustes', 'Settings', 'Réglages', 'Einstellungen'],
+  ['Parecidos', 'Similar', 'Similaires', 'Ähnliche'], ['Ditos', 'Sayings', 'Dits', 'Sprüche'],
+  ['Buscar episódios', 'Search episodes', 'Rechercher des épisodes', 'Folgen suchen'],
+  ['Mais novos', 'Newest', 'Plus récents', 'Neueste'], ['Mais antigos', 'Oldest', 'Plus anciens', 'Älteste'],
+  ['Não ouvidos', 'Unplayed', 'Non écoutés', 'Nicht gehört'], ['Nenhum episódio encontrado.', 'No episodes found.', 'Aucun épisode trouvé.', 'Keine Folgen gefunden.'],
+  ['Ver mais episódios', 'See more episodes', 'Voir plus d’épisodes', 'Mehr Folgen anzeigen'],
+  ['Velocidade', 'Speed', 'Vitesse', 'Geschwindigkeit'], ['Pular início', 'Skip intro', 'Passer l’intro', 'Intro überspringen'],
+  ['Pular final', 'Skip outro', 'Passer la fin', 'Outro überspringen'],
+  ['Vinheta e propaganda do começo', 'Intro music and opening ads', 'Générique et pubs du début', 'Intro und Werbung am Anfang'],
+  ['Créditos e chamadas do fim', 'Credits and closing calls', 'Crédits et appels de fin', 'Abspann und Hinweise am Ende'],
+  ['Downloads inteligentes', 'Smart Downloads', 'Téléchargements intelligents', 'Intelligente Downloads'],
+  ['Baixa os episódios novos sozinho, sem mexer na fila', 'Downloads new episodes by itself, without touching the queue', 'Télécharge les nouveaux épisodes tout seul, sans toucher à la file', 'Lädt neue Folgen von selbst herunter, ohne die Warteschlange anzufassen'],
+  ['Adicionar à fila automaticamente', 'Add to queue automatically', 'Ajouter automatiquement à la file', 'Automatisch zur Warteschlange'],
+  ['Episódios novos entram direto na fila', 'New episodes go straight to the queue', 'Les nouveaux épisodes vont directement dans la file', 'Neue Folgen kommen direkt in die Warteschlange'],
+  ['Na caixa de entrada', 'In the inbox', 'Dans la boîte de réception', 'Im Posteingang'],
+  ['Quantos episódios deste podcast aparecem antes de agrupar', 'How many episodes from this podcast show before grouping', 'Combien d’épisodes de ce podcast s’affichent avant regroupement', 'Wie viele Folgen dieses Podcasts vor dem Gruppieren erscheinen'],
+  ['Padrão', 'Default', 'Par défaut', 'Standard'], ['Sem limite', 'No limit', 'Sans limite', 'Ohne Limit'],
+  ['Pasta', 'Folder', 'Dossier', 'Ordner'], ['Escolher', 'Choose', 'Choisir', 'Auswählen'],
+  ['Episódios novos vão para', 'New episodes go to', 'Les nouveaux épisodes vont dans', 'Neue Folgen kommen in'],
+  ['Arquivo', 'Archive', 'Archive', 'Archiv'], ['Atualizar feed', 'Refresh feed', 'Actualiser le flux', 'Feed aktualisieren'],
+  ['Deixar de seguir', 'Unfollow', 'Ne plus suivre', 'Nicht mehr folgen'], ['Seguindo', 'Following', 'Suivi', 'Gefolgt'],
+  ['Seguir', 'Follow', 'Suivre', 'Folgen'], ['Mais recente', 'Latest', 'Plus récent', 'Neueste'],
+  ['Sua nota', 'Your rating', 'Votre note', 'Deine Bewertung'], ['Dê sua nota', 'Rate it', 'Notez-le', 'Bewerte ihn'],
+  ['Ver mais', 'See more', 'Voir plus', 'Mehr anzeigen'], ['Ver menos', 'See less', 'Voir moins', 'Weniger anzeigen'],
+  ['episódios · desde', 'episodes · since', 'épisodes · depuis', 'Folgen · seit'],
+  ['Cerca de', 'About', 'Environ', 'Etwa'], ['por episódio', 'per episode', 'par épisode', 'pro Folge'],
+  ['Você já ouviu', 'You have listened to', 'Vous avez écouté', 'Du hast gehört'],
+  ['Nenhum momento salvo deste podcast ainda. No player, toque no marcador para guardar um trecho.', 'No saved moments from this podcast yet. In the player, tap the bookmark to save a clip.', 'Aucun moment enregistré pour ce podcast. Dans le lecteur, touchez le marque-page.', 'Noch keine gespeicherten Momente von diesem Podcast. Tippe im Player auf das Lesezeichen.'],
+  ['Buscar podcasts ou colar link RSS', 'Search podcasts or paste an RSS link', 'Rechercher des podcasts ou coller un lien RSS', 'Podcasts suchen oder RSS-Link einfügen'],
+  ['Todas as categorias', 'All categories', 'Toutes les catégories', 'Alle Kategorien'], ['Limpar', 'Clear', 'Effacer', 'Löschen'],
+  ['Resultados', 'Results', 'Résultats', 'Ergebnisse'], ['Nada encontrado.', 'Nothing found.', 'Rien trouvé.', 'Nichts gefunden.'],
+  ['Buscando…', 'Searching…', 'Recherche…', 'Suche…'], ['Destaque', 'Featured', 'À la une', 'Empfohlen'],
+  ['Em alta', 'Trending', 'Tendances', 'Im Trend'], ['Ver tudo', 'See all', 'Tout voir', 'Alle anzeigen'],
+  ['Porque você gosta de', 'Because you like', 'Parce que vous aimez', 'Weil du magst'],
+  ['Categorias', 'Categories', 'Catégories', 'Kategorien'], ['Indicados pelos criadores', 'Recommended by creators', 'Recommandés par les créateurs', 'Von Creatoren empfohlen'],
+  ['indicado por', 'recommended by', 'recommandé par', 'empfohlen von'],
+  ['O mundo está ouvindo', 'The world is listening', 'Le monde écoute', 'Die Welt hört zu'],
+  ['Em alta em', 'Trending in', 'Tendances en', 'Im Trend in'], ['carregando ranking…', 'loading chart…', 'chargement du classement…', 'Rangliste lädt…'],
+  ['Sobre os rankings por país que o app já busca. Toque num país para ver o que está em alta lá; nenhum dado novo sai do aparelho.', 'Built on the country charts the app already fetches. Tap a country to see what is trending there; no new data leaves your device.', 'Basé sur les classements par pays que l’app récupère déjà. Touchez un pays pour voir ses tendances ; aucune donnée nouvelle ne quitte l’appareil.', 'Auf den Länder-Ranglisten, die die App schon lädt. Tippe auf ein Land, um seine Trends zu sehen; keine neuen Daten verlassen das Gerät.'],
+  ['Mapa de tendências por país', 'Trending map by country', 'Carte des tendances par pays', 'Trendkarte nach Land'],
+  ['Não consegui carregar os destaques agora. Verifique a internet.', 'Could not load featured podcasts now. Check your connection.', 'Impossible de charger les recommandations. Vérifiez votre connexion.', 'Empfehlungen konnten nicht geladen werden. Prüfe deine Verbindung.'],
+  ['Não consegui carregar o ranking agora. Verifique a internet.', 'Could not load the chart now. Check your connection.', 'Impossible de charger le classement. Vérifiez votre connexion.', 'Rangliste konnte nicht geladen werden. Prüfe deine Verbindung.'],
+  ['Semana', 'Week', 'Semaine', 'Woche'], ['Mês', 'Month', 'Mois', 'Monat'], ['Ano', 'Year', 'Année', 'Jahr'], ['Tudo', 'All', 'Tout', 'Alles'],
+  ['Ainda sem dados', 'No data yet', 'Pas encore de données', 'Noch keine Daten'],
+  ['Ouça alguns episódios e suas estatísticas aparecem aqui.', 'Listen to a few episodes and your statistics will appear here.', 'Écoutez quelques épisodes et vos statistiques apparaîtront ici.', 'Höre ein paar Folgen, dann erscheinen deine Statistiken hier.'],
+  ['Tempo ouvindo', 'Listening time', 'Temps d’écoute', 'Hörzeit'],
+  ['que o período anterior', 'than the previous period', 'que la période précédente', 'als im vorigen Zeitraum'],
+  ['Tempo economizado com a velocidade', 'Time saved with speed', 'Temps gagné avec la vitesse', 'Durch Geschwindigkeit gesparte Zeit'],
+  ['Você ouviu', 'You listened to', 'Vous avez écouté', 'Du hast gehört'], ['de áudio em', 'of audio in', 'd’audio en', 'Audio in'],
+  ['episódios concluídos', 'episodes finished', 'épisodes terminés', 'Folgen abgeschlossen'],
+  ['episódios favoritos', 'favourite episodes', 'épisodes favoris', 'Lieblingsfolgen'],
+  ['momentos salvos', 'saved moments', 'moments enregistrés', 'gespeicherte Momente'],
+  ['podcasts diferentes', 'different podcasts', 'podcasts différents', 'verschiedene Podcasts'],
+  ['Sua semana', 'Your week', 'Votre semaine', 'Deine Woche'],
+  ['revisão semanal, sem cobrança', 'weekly review, no pressure', 'bilan hebdomadaire, sans pression', 'Wochenrückblick, ohne Druck'],
+  ['mais de', 'mostly', 'surtout', 'am meisten'], ['sobretudo', 'mainly', 'surtout', 'vor allem'],
+  ['Para retomar, quando quiser', 'To resume, whenever you like', 'À reprendre, quand vous voulez', 'Zum Weitermachen, wann du willst'],
+  ['Quando você ouve', 'When you listen', 'Quand vous écoutez', 'Wann du hörst'],
+  ['dia × horário', 'day × time', 'jour × heure', 'Tag × Uhrzeit'],
+  ['Seu horário forte:', 'Your peak time:', 'Votre moment fort :', 'Deine stärkste Zeit:'],
+  ['O que você ouviu', 'What you listened to', 'Ce que vous avez écouté', 'Was du gehört hast'],
+  ['De quem você ouviu', 'Who you listened to', 'Qui vous avez écouté', 'Wen du gehört hast'],
+  ['Por categoria', 'By category', 'Par catégorie', 'Nach Kategorie'],
+  ['Retrospectiva', 'Year in review', 'Rétrospective', 'Jahresrückblick'],
+  ['Seu ano em podcasts', 'Your year in podcasts', 'Votre année en podcasts', 'Dein Jahr in Podcasts'],
+  ['Conta e sincronização', 'Account and sync', 'Compte et synchronisation', 'Konto und Sync'],
+  ['Sincronizar pelo GitHub', 'Sync with GitHub', 'Synchroniser avec GitHub', 'Mit GitHub synchronisieren'],
+  ['Conectar', 'Connect', 'Connecter', 'Verbinden'], ['Desconectar', 'Disconnect', 'Déconnecter', 'Trennen'],
+  ['Sincronizar', 'Sync', 'Synchroniser', 'Synchronisieren'], ['Sincronizando…', 'Syncing…', 'Synchronisation…', 'Synchronisiert…'],
+  ['Reprodução', 'Playback', 'Lecture', 'Wiedergabe'], ['Velocidade padrão', 'Default speed', 'Vitesse par défaut', 'Standardgeschwindigkeit'],
+  ['Cada podcast pode ter a sua', 'Each podcast can have its own', 'Chaque podcast peut avoir la sienne', 'Jeder Podcast kann seine eigene haben'],
+  ['Voltar', 'Back', 'Retour', 'Zurück'], ['Avançar', 'Forward', 'Avancer', 'Vorwärts'],
+  ['Reprodução contínua', 'Continuous playback', 'Lecture continue', 'Durchgehende Wiedergabe'],
+  ['Toca o próximo da fila ao terminar', 'Plays the next in queue when one ends', 'Lit le suivant de la file à la fin', 'Spielt am Ende die nächste Folge der Warteschlange'],
+  ['Voltar 5 s ao retomar', 'Rewind 5 s on resume', 'Reculer de 5 s à la reprise', 'Beim Fortsetzen 5 s zurück'],
+  ['Depois de pausas maiores que 1 minuto', 'After pauses longer than 1 minute', 'Après des pauses de plus d’1 minute', 'Nach Pausen über 1 Minute'],
+  ['Caixa de entrada e fila', 'Inbox and queue', 'Boîte de réception et file', 'Posteingang und Warteschlange'],
+  ['Usar caixa de entrada', 'Use inbox', 'Utiliser la boîte de réception', 'Posteingang verwenden'],
+  ['Desligado, os episódios novos vão direto para a fila', 'Off, new episodes go straight to the queue', 'Désactivé, les nouveaux épisodes vont directement dans la file', 'Aus, neue Folgen kommen direkt in die Warteschlange'],
+  ['Arquivar da caixa de entrada', 'Archive from inbox', 'Archiver depuis la boîte de réception', 'Aus dem Posteingang archivieren'],
+  ['Episódios esquecidos saem sozinhos', 'Forgotten episodes leave by themselves', 'Les épisodes oubliés partent tout seuls', 'Vergessene Folgen verschwinden von selbst'],
+  ['Nunca', 'Never', 'Jamais', 'Nie'], ['Após 7 dias', 'After 7 days', 'Après 7 jours', 'Nach 7 Tagen'],
+  ['Após 14 dias', 'After 14 days', 'Après 14 jours', 'Nach 14 Tagen'], ['Após 30 dias', 'After 30 days', 'Après 30 jours', 'Nach 30 Tagen'],
+  ['Por podcast na caixa', 'Per podcast in inbox', 'Par podcast dans la boîte', 'Pro Podcast im Posteingang'],
+  ['Quantos episódios de cada podcast aparecem antes de agrupar numa pilha', 'How many episodes from each podcast show before grouping into a stack', 'Combien d’épisodes de chaque podcast s’affichent avant regroupement', 'Wie viele Folgen jedes Podcasts vor dem Stapeln erscheinen'],
+  ['Horário de dormir', 'Bedtime', 'Heure du coucher', 'Schlafenszeit'],
+  ['Se estiver tocando, pausa ao chegar essa hora', 'If playing, pauses when this time arrives', 'Si ça joue, met en pause à cette heure', 'Pausiert zu dieser Zeit, wenn etwas läuft'],
+  ['Apagar depois de ouvido', 'Delete after listening', 'Supprimer après écoute', 'Nach dem Hören löschen'],
+  ['Manter por podcast', 'Keep per podcast', 'Garder par podcast', 'Pro Podcast behalten'],
+  ['Downloads mais antigos são apagados', 'Older downloads are deleted', 'Les anciens téléchargements sont supprimés', 'Ältere Downloads werden gelöscht'],
+  ['Todos', 'All', 'Tous', 'Alle'], ['Último', 'Latest', 'Dernier', 'Neueste'], ['Últimos 3', 'Latest 3', '3 derniers', 'Neueste 3'],
+  ['Últimos 5', 'Latest 5', '5 derniers', 'Neueste 5'], ['Últimos 10', 'Latest 10', '10 derniers', 'Neueste 10'],
+  ['Espaço usado', 'Space used', 'Espace utilisé', 'Genutzter Speicher'], ['Apagar todos', 'Delete all', 'Tout supprimer', 'Alle löschen'],
+  ['Biblioteca e feeds', 'Library and feeds', 'Bibliothèque et flux', 'Bibliothek und Feeds'],
+  ['Atualizar ao abrir', 'Refresh on open', 'Actualiser à l’ouverture', 'Beim Öffnen aktualisieren'],
+  ['Atualizar agora', 'Refresh now', 'Actualiser maintenant', 'Jetzt aktualisieren'], ['Atualizar', 'Refresh', 'Actualiser', 'Aktualisieren'],
+  ['Inscrições de outro app ou o XML (RSS) de um podcast', 'Subscriptions from another app or a podcast XML (RSS)', 'Abonnements d’une autre app ou le XML (RSS) d’un podcast', 'Abos aus einer anderen App oder das XML (RSS) eines Podcasts'],
+  ['Importar', 'Import', 'Importer', 'Importieren'], ['Exportar OPML', 'Export OPML', 'Exporter OPML', 'OPML exportieren'],
+  ['Backup das inscrições', 'Backup of subscriptions', 'Sauvegarde des abonnements', 'Sicherung der Abos'],
+  ['Compartilhar minha lista', 'Share my list', 'Partager ma liste', 'Meine Liste teilen'],
+  ['Um link com os feeds codificados nele, sem servidor no meio', 'A link with the feeds encoded in it, no server in between', 'Un lien avec les flux codés dedans, sans serveur', 'Ein Link mit den darin codierten Feeds, ohne Server dazwischen'],
+  ['Copiar link', 'Copy link', 'Copier le lien', 'Link kopieren'],
+  ['Países', 'Countries', 'Pays', 'Länder'],
+  ['Os rankings e destaques que você quer ver no Descobrir', 'The charts and highlights you want in Discover', 'Les classements et recommandations dans Découvrir', 'Die Ranglisten und Empfehlungen in Entdecken'],
+  ['País principal', 'Main country', 'Pays principal', 'Hauptland'],
+  ['Usado nas buscas e aberto primeiro no Descobrir', 'Used in search and opened first in Discover', 'Utilisé dans la recherche et ouvert en premier dans Découvrir', 'Für die Suche und zuerst in Entdecken geöffnet'],
+  ['Exportar momentos', 'Export moments', 'Exporter les moments', 'Momente exportieren'],
+  ['salvos · Markdown, pronto para o Obsidian', 'saved · Markdown, ready for Obsidian', 'enregistrés · Markdown, prêt pour Obsidian', 'gespeichert · Markdown, bereit für Obsidian'],
+  ['Ouvir Brief', 'Play Brief', 'Écouter le Brief', 'Brief abspielen'],
+  ['Seus momentos em sequência, como um episódio seu', 'Your moments in sequence, like an episode of your own', 'Vos moments à la suite, comme votre propre épisode', 'Deine Momente nacheinander, wie eine eigene Folge'],
+  ['Ouvir', 'Play', 'Écouter', 'Abspielen'],
+  ['Notícias relacionadas', 'Related news', 'Actualités liées', 'Verwandte Nachrichten'],
+  ['Suas fontes RSS', 'Your RSS sources', 'Vos sources RSS', 'Deine RSS-Quellen'],
+  ['Nenhuma fonte ainda. As notícias do player vêm só dos RSS que você escolher e são filtradas no aparelho.', 'No sources yet. Player news comes only from RSS feeds you choose and is filtered on your device.', 'Aucune source pour le moment. Les actualités du lecteur viennent seulement des RSS que vous choisissez, filtrées sur l’appareil.', 'Noch keine Quellen. Nachrichten im Player kommen nur aus RSS-Feeds, die du wählst, gefiltert auf dem Gerät.'],
+  ['Adicionar RSS', 'Add RSS', 'Ajouter un RSS', 'RSS hinzufügen'], ['Remover', 'Remove', 'Retirer', 'Entfernen'],
+  ['Aparência', 'Appearance', 'Apparence', 'Aussehen'], ['Cor de destaque', 'Accent colour', 'Couleur d’accent', 'Akzentfarbe'],
+  ['Efeito de vidro', 'Glass effect', 'Effet de verre', 'Glas-Effekt'],
+  ['Barra de abas e mini player translúcidos, flutuando sobre o conteúdo', 'Translucent tab bar and mini player, floating over content', 'Barre d’onglets et mini-lecteur translucides, flottant sur le contenu', 'Durchscheinende Tab-Leiste und Mini-Player über dem Inhalt'],
+  ['Aba inicial', 'Start tab', 'Onglet de départ', 'Start-Tab'],
+  ['Privacidade', 'Privacy', 'Confidentialité', 'Datenschutz'],
+  ['Registrar estatísticas', 'Record statistics', 'Enregistrer les statistiques', 'Statistiken aufzeichnen'],
+  ['Usadas pela aba Estatísticas e pelas sugestões', 'Used by the Statistics tab and suggestions', 'Utilisées par l’onglet Statistiques et les suggestions', 'Für den Statistik-Tab und Vorschläge'],
+  ['Apagar estatísticas', 'Delete statistics', 'Supprimer les statistiques', 'Statistiken löschen'],
+  ['Apagar todos os dados', 'Delete all data', 'Supprimer toutes les données', 'Alle Daten löschen'],
+  ['Inscrições, fila, histórico e ajustes deste aparelho', 'Subscriptions, queue, history and settings on this device', 'Abonnements, file, historique et réglages de cet appareil', 'Abos, Warteschlange, Verlauf und Einstellungen dieses Geräts'],
+  ['Apagar tudo', 'Delete everything', 'Tout supprimer', 'Alles löschen'], ['Apagar', 'Delete', 'Supprimer', 'Löschen'],
+  ['Em breve', 'Coming soon', 'Bientôt', 'Demnächst'],
+  ['Cortar silêncio e realçar voz', 'Trim silence and voice boost', 'Couper les silences et renforcer la voix', 'Stille kürzen und Stimme verstärken'],
+  ['Estrutura preparada e desligada: precisa de processamento de áudio nativo no Android, ainda não funciona', 'Prepared and switched off: needs native Android audio processing, does not work yet', 'Préparé et désactivé : nécessite le traitement audio natif Android, ne fonctionne pas encore', 'Vorbereitet und ausgeschaltet: braucht native Android-Audioverarbeitung, funktioniert noch nicht'],
+  ['Realçar voz (Voice Boost)', 'Voice Boost', 'Renforcer la voix (Voice Boost)', 'Stimme verstärken (Voice Boost)'],
+  ['Preparado e desligado, pelo mesmo motivo', 'Prepared and switched off, for the same reason', 'Préparé et désactivé, pour la même raison', 'Vorbereitet und ausgeschaltet, aus demselben Grund'],
+  ['Passos e calorias enquanto ouve', 'Steps and calories while listening', 'Pas et calories pendant l’écoute', 'Schritte und Kalorien beim Hören'],
+  ['Estrutura preparada e desligada: precisa da permissão do Health Connect no Android, ainda não lê dados de saúde', 'Prepared and switched off: needs Health Connect permission on Android, does not read health data yet', 'Préparé et désactivé : nécessite l’autorisation Health Connect sur Android, ne lit pas encore les données de santé', 'Vorbereitet und ausgeschaltet: braucht Health-Connect-Berechtigung auf Android, liest noch keine Gesundheitsdaten'],
+  ['Transcrição gerada no aparelho', 'On-device generated transcript', 'Transcription générée sur l’appareil', 'Auf dem Gerät erzeugtes Transkript'],
+  ['Por enquanto, só quando o podcast publica a transcrição; resumo e capítulos já são gerados aqui a partir dela', 'For now, only when the podcast publishes a transcript; summary and chapters are already generated here from it', 'Pour le moment, seulement quand le podcast publie la transcription ; résumé et chapitres sont déjà générés ici à partir d’elle', 'Vorerst nur, wenn der Podcast ein Transkript veröffentlicht; Zusammenfassung und Kapitel werden hier schon daraus erzeugt'],
+  ['novidades e downloads', 'news and downloads', 'nouveautés et téléchargements', 'Neuigkeiten und Downloads'],
+  ['Tocando de', 'Playing from', 'Lecture depuis', 'Wiedergabe von'], ['sua fila', 'your queue', 'votre file', 'deine Warteschlange'],
+  ['a seguir', 'up next', 'à suivre', 'als Nächstes'], ['Capítulo', 'Chapter', 'Chapitre', 'Kapitel'],
+  ['Salvar este momento', 'Save this moment', 'Enregistrer ce moment', 'Diesen Moment speichern'],
+  ['Velocidade', 'Speed', 'Vitesse', 'Geschwindigkeit'], ['Timer de sono', 'Sleep timer', 'Minuteur de sommeil', 'Sleep-Timer'],
+  ['Capítulo anterior', 'Previous chapter', 'Chapitre précédent', 'Vorheriges Kapitel'],
+  ['Próximo capítulo', 'Next chapter', 'Chapitre suivant', 'Nächstes Kapitel'],
+  ['Baixado', 'Downloaded', 'Téléchargé', 'Heruntergeladen'], ['Baixar', 'Download', 'Télécharger', 'Herunterladen'],
+  ['Resumo local, gerado no aparelho a partir da descrição', 'Local summary, generated on your device from the description', 'Résumé local, généré sur l’appareil à partir de la description', 'Lokale Zusammenfassung, auf dem Gerät aus der Beschreibung erzeugt'],
+  ['e da transcrição publicada', 'and the published transcript', 'et de la transcription publiée', 'und dem veröffentlichten Transkript'],
+  ['Nenhum áudio ou texto sai daqui.', 'No audio or text leaves here.', 'Aucun audio ni texte ne sort d’ici.', 'Kein Audio oder Text verlässt das Gerät.'],
+  ['Favoritar', 'Favourite', 'Ajouter aux favoris', 'Favorisieren'], ['Favorito', 'Favourite', 'Favori', 'Favorit'],
+  ['Arquivar episódio', 'Archive episode', 'Archiver l’épisode', 'Folge archivieren'], ['Desarquivar', 'Unarchive', 'Désarchiver', 'Archivierung aufheben'],
+  ['Capítulos gerados no aparelho a partir da transcrição publicada.', 'Chapters generated on your device from the published transcript.', 'Chapitres générés sur l’appareil à partir de la transcription publiée.', 'Kapitel auf dem Gerät aus dem veröffentlichten Transkript erzeugt.'],
+  ['Este episódio não tem capítulos.', 'This episode has no chapters.', 'Cet épisode n’a pas de chapitres.', 'Diese Folge hat keine Kapitel.'],
+  ['Sem transcrição publicada, não dá para gerar capítulos no aparelho.', 'Without a published transcript, chapters cannot be generated on device.', 'Sans transcription publiée, impossible de générer des chapitres sur l’appareil.', 'Ohne veröffentlichtes Transkript können keine Kapitel auf dem Gerät erzeugt werden.'],
+  ['Carregando…', 'Loading…', 'Chargement…', 'Lädt…'],
+  ['Este podcast não publica transcrição.', 'This podcast does not publish a transcript.', 'Ce podcast ne publie pas de transcription.', 'Dieser Podcast veröffentlicht kein Transkript.'],
+  ['Mostrar o que vem depois', 'Show what comes next', 'Afficher la suite', 'Zeigen, was kommt'],
+  ['Toque no marcador ao lado do título para salvar o trecho que está tocando. Depois, edite título, nota, coleção e o início e fim do clip.', 'Tap the bookmark beside the title to save the part playing now. Then edit its title, note, collection and clip start and end.', 'Touchez le marque-page à côté du titre pour garder le passage en cours. Modifiez ensuite titre, note, collection et début/fin du clip.', 'Tippe auf das Lesezeichen neben dem Titel, um die laufende Stelle zu speichern. Bearbeite danach Titel, Notiz, Sammlung und Clip-Anfang/-Ende.'],
+  ['Nenhuma fonte de notícias cadastrada. Em Ajustes, adicione os RSS dos jornais que você escolher; as notícias relacionadas são filtradas aqui no aparelho, sem mandar o tema do episódio para buscador nenhum.', 'No news sources yet. In Settings, add RSS feeds from newspapers you choose; related news is filtered here on your device, without sending the episode topic to any search engine.', 'Aucune source d’actualités. Dans Réglages, ajoutez les RSS des journaux de votre choix ; les actualités liées sont filtrées sur l’appareil, sans envoyer le sujet à un moteur de recherche.', 'Noch keine Nachrichtenquellen. Füge in den Einstellungen RSS-Feeds deiner Zeitungen hinzu; verwandte Nachrichten werden auf dem Gerät gefiltert, ohne das Folgenthema an eine Suchmaschine zu senden.'],
+  ['Abrir Ajustes', 'Open Settings', 'Ouvrir les réglages', 'Einstellungen öffnen'],
+  ['Carregando suas fontes…', 'Loading your sources…', 'Chargement de vos sources…', 'Quellen laden…'],
+  ['Nada relacionado nas suas fontes agora.', 'Nothing related in your sources right now.', 'Rien de lié dans vos sources pour le moment.', 'Gerade nichts Verwandtes in deinen Quellen.'],
+  ['Sem descrição.', 'No description.', 'Sans description.', 'Keine Beschreibung.'],
+  ['Abrir página do episódio', 'Open episode page', 'Ouvrir la page de l’épisode', 'Folgenseite öffnen'],
+  ['Nada tocando agora.', 'Nothing playing now.', 'Rien en lecture.', 'Gerade läuft nichts.'],
+  ['Tocar', 'Play', 'Lire', 'Abspielen'], ['Continuar de', 'Continue from', 'Continuer à', 'Weiter ab'],
+  ['Tirar da fila', 'Remove from queue', 'Retirer de la file', 'Aus Warteschlange entfernen'],
+  ['Tocar a seguir', 'Play next', 'Lire ensuite', 'Als Nächstes spielen'],
+  ['Adicionar ao fim da fila', 'Add to end of queue', 'Ajouter en fin de file', 'Ans Ende der Warteschlange'],
+  ['Apagar download', 'Delete download', 'Supprimer le téléchargement', 'Download löschen'],
+  ['Tirar dos favoritos', 'Remove from favourites', 'Retirer des favoris', 'Aus Favoriten entfernen'],
+  ['Favoritar episódio', 'Favourite episode', 'Épisode favori', 'Folge favorisieren'],
+  ['Mover para o fim da fila', 'Move to end of queue', 'Déplacer en fin de file', 'Ans Ende der Warteschlange'],
+  ['Arquivar', 'Archive', 'Archiver', 'Archivieren'],
+  ['Marcar como não ouvido', 'Mark as unplayed', 'Marquer comme non écouté', 'Als nicht gehört markieren'],
+  ['Marcar como ouvido', 'Mark as played', 'Marquer comme écouté', 'Als gehört markieren'],
+  ['Ver o podcast', 'View podcast', 'Voir le podcast', 'Podcast ansehen'],
+  ['Resumo local', 'Local summary', 'Résumé local', 'Lokale Zusammenfassung'],
+  ['Gerado no aparelho, da descrição', 'Generated on your device, from the description', 'Généré sur l’appareil, à partir de la description', 'Auf dem Gerät erzeugt, aus der Beschreibung'],
+  ['e da transcrição publicada. Nada sai daqui.', 'and the published transcript. Nothing leaves here.', 'et de la transcription publiée. Rien ne sort d’ici.', 'und dem veröffentlichten Transkript. Nichts verlässt das Gerät.'],
+  ['Trecho da transcrição', 'Transcript excerpt', 'Extrait de la transcription', 'Transkript-Auszug'],
+  ['Toque numa linha para ouvir dali. O que está adiante fica borrado até você chegar lá.', 'Tap a line to listen from there. What lies ahead stays blurred until you reach it.', 'Touchez une ligne pour écouter à partir de là. La suite reste floue jusqu’à ce que vous y arriviez.', 'Tippe auf eine Zeile, um ab dort zu hören. Was vor dir liegt, bleibt unscharf, bis du dort bist.'],
+  ['Editar momento', 'Edit moment', 'Modifier le moment', 'Moment bearbeiten'],
+  ['Título do momento', 'Moment title', 'Titre du moment', 'Titel des Moments'],
+  ['Sua nota sobre este trecho', 'Your note about this clip', 'Votre note sur cet extrait', 'Deine Notiz zu diesem Ausschnitt'],
+  ['Coleção (ex.: Ideias, Trabalho)', 'Collection (e.g. Ideas, Work)', 'Collection (ex. : Idées, Travail)', 'Sammlung (z. B. Ideen, Arbeit)'],
+  ['Início do clip (s)', 'Clip start (s)', 'Début du clip (s)', 'Clip-Anfang (s)'],
+  ['Fim do clip (s)', 'Clip end (s)', 'Fin du clip (s)', 'Clip-Ende (s)'],
+  ['Salvar', 'Save', 'Enregistrer', 'Speichern'], ['Ouvir clip', 'Play clip', 'Écouter le clip', 'Clip abspielen'],
+  ['Cancelar', 'Cancel', 'Annuler', 'Abbrechen'], ['Fechar', 'Close', 'Fermer', 'Schließen'],
+  ['Lista compartilhada', 'Shared list', 'Liste partagée', 'Geteilte Liste'],
+  ['neste link', 'in this link', 'dans ce lien', 'in diesem Link'], ['novo para você', 'new to you', 'nouveau pour vous', 'neu für dich'],
+  ['novos para você', 'new to you', 'nouveaux pour vous', 'neu für dich'],
+  ['Seguir os', 'Follow the', 'Suivre les', 'Folge den'], ['novos', 'new ones', 'nouveaux', 'neuen'],
+  ['você já segue', 'you already follow', 'vous suivez déjà', 'folgst du schon'],
+  ['Este link de lista não tem podcasts válidos.', 'This list link has no valid podcasts.', 'Ce lien de liste n’a aucun podcast valide.', 'Dieser Listenlink hat keine gültigen Podcasts.'],
+  ['Fonte de notícias', 'News source', 'Source d’actualités', 'Nachrichtenquelle'],
+  ['Cole o endereço RSS do jornal ou site que você escolher. As notícias relacionadas são filtradas no aparelho; o tema do episódio não é enviado para buscador nenhum.', 'Paste the RSS address of a newspaper or site you choose. Related news is filtered on your device; the episode topic is not sent to any search engine.', 'Collez l’adresse RSS du journal ou site de votre choix. Les actualités liées sont filtrées sur l’appareil ; le sujet n’est envoyé à aucun moteur de recherche.', 'Füge die RSS-Adresse einer Zeitung oder Seite deiner Wahl ein. Verwandte Nachrichten werden auf dem Gerät gefiltert; das Folgenthema geht an keine Suchmaschine.'],
+  ['Adicionar', 'Add', 'Ajouter', 'Hinzufügen'],
+  ['Timer de sono', 'Sleep timer', 'Minuteur de sommeil', 'Sleep-Timer'], ['Fim do episódio', 'End of episode', 'Fin de l’épisode', 'Ende der Folge'],
+  ['Desligar', 'Turn off', 'Désactiver', 'Ausschalten'],
+  ['Adicionar por link', 'Add by link', 'Ajouter par lien', 'Per Link hinzufügen'],
+  ['Cole o endereço RSS do podcast.', 'Paste the podcast RSS address.', 'Collez l’adresse RSS du podcast.', 'Füge die RSS-Adresse des Podcasts ein.'],
+  ['Abrir', 'Open', 'Ouvrir', 'Öffnen'],
+  ['Nova playlist inteligente', 'New smart playlist', 'Nouvelle playlist intelligente', 'Neue intelligente Playlist'],
+  ['Editar playlist inteligente', 'Edit smart playlist', 'Modifier la playlist intelligente', 'Intelligente Playlist bearbeiten'],
+  ['Nome', 'Name', 'Nom', 'Name'], ['Duração máxima', 'Maximum duration', 'Durée maximale', 'Maximale Dauer'],
+  ['Qualquer', 'Any', 'Toutes', 'Beliebig'], ['Publicados nos últimos', 'Published in the last', 'Publiés ces derniers', 'Veröffentlicht in den letzten'],
+  ['Qualquer data', 'Any date', 'Toute date', 'Beliebiges Datum'], ['Todas', 'All', 'Toutes', 'Alle'],
+  ['Só não ouvidos', 'Unplayed only', 'Non écoutés seulement', 'Nur nicht gehörte'],
+  ['Só começados', 'Started only', 'Commencés seulement', 'Nur begonnene'],
+  ['Só baixados', 'Downloaded only', 'Téléchargés seulement', 'Nur heruntergeladene'],
+  ['Tocar tudo', 'Play all', 'Tout lire', 'Alles abspielen'], ['Editar regra', 'Edit rule', 'Modifier la règle', 'Regel bearbeiten'],
+  ['janeiro', 'January', 'janvier', 'Januar'], ['fevereiro', 'February', 'février', 'Februar'],
+  ['março', 'March', 'mars', 'März'], ['abril', 'April', 'avril', 'April'], ['maio', 'May', 'mai', 'Mai'],
+  ['junho', 'June', 'juin', 'Juni'], ['julho', 'July', 'juillet', 'Juli'], ['agosto', 'August', 'août', 'August'],
+  ['setembro', 'September', 'septembre', 'September'], ['outubro', 'October', 'octobre', 'Oktober'],
+  ['novembro', 'November', 'novembre', 'November'], ['dezembro', 'December', 'décembre', 'Dezember'],
+  ['Domingo', 'Sunday', 'Dimanche', 'Sonntag'], ['Segunda', 'Monday', 'Lundi', 'Montag'],
+  ['Terça', 'Tuesday', 'Mardi', 'Dienstag'], ['Quarta', 'Wednesday', 'Mercredi', 'Mittwoch'],
+  ['Quinta', 'Thursday', 'Jeudi', 'Donnerstag'], ['Sexta', 'Friday', 'Vendredi', 'Freitag'],
+  ['Sábado', 'Saturday', 'Samedi', 'Samstag'], ['Hoje', 'Today', 'Aujourd’hui', 'Heute'],
+  ['Ontem', 'Yesterday', 'Hier', 'Gestern'], ['ouvido', 'played', 'écouté', 'gehört'],
+  ['Tecnologia', 'Technology', 'Technologie', 'Technologie'], ['Ciência', 'Science', 'Science', 'Wissenschaft'],
+  ['História', 'History', 'Histoire', 'Geschichte'], ['Negócios', 'Business', 'Affaires', 'Wirtschaft'],
+  ['Educação', 'Education', 'Éducation', 'Bildung'], ['Comédia', 'Comedy', 'Comédie', 'Comedy'],
+  ['Notícias', 'News', 'Actualités', 'Nachrichten'], ['Sociedade e cultura', 'Society & Culture', 'Société et culture', 'Gesellschaft und Kultur'],
+  ['Esportes', 'Sports', 'Sports', 'Sport'], ['Saúde e bem-estar', 'Health & Fitness', 'Santé et bien-être', 'Gesundheit und Fitness'],
+  ['Ficção', 'Fiction', 'Fiction', 'Fiktion'], ['Música', 'Music', 'Musique', 'Musik'],
+  ['Momento salvo', 'Moment saved', 'Moment enregistré', 'Moment gespeichert'],
+  ['Momento atualizado', 'Moment updated', 'Moment mis à jour', 'Moment aktualisiert'],
+  ['Momento apagado', 'Moment deleted', 'Moment supprimé', 'Moment gelöscht'],
+  ['Adicionado à fila', 'Added to queue', 'Ajouté à la file', 'Zur Warteschlange hinzugefügt'],
+  ['Toca a seguir', 'Plays next', 'Lira ensuite', 'Spielt als Nächstes'],
+  ['Caixa de entrada arquivada', 'Inbox archived', 'Boîte de réception archivée', 'Posteingang archiviert'],
+  ['Favoritado', 'Favourited', 'Ajouté aux favoris', 'Favorisiert'],
+  ['Tirado dos favoritos', 'Removed from favourites', 'Retiré des favoris', 'Aus Favoriten entfernt'],
+  ['Arquivado, sem perder download nem fila', 'Archived, keeping download and queue', 'Archivé, sans perdre téléchargement ni file', 'Archiviert, Download und Warteschlange bleiben'],
+  ['Foi para o fim da fila', 'Moved to the end of the queue', 'Déplacé en fin de file', 'Ans Ende der Warteschlange verschoben'],
+  ['Link da lista copiado', 'List link copied', 'Lien de la liste copié', 'Listenlink kopiert'],
+  ['Fonte adicionada', 'Source added', 'Source ajoutée', 'Quelle hinzugefügt'],
+  ['Timer de sono ligado', 'Sleep timer on', 'Minuteur de sommeil activé', 'Sleep-Timer an'],
+  ['Timer desligado', 'Timer off', 'Minuteur désactivé', 'Timer aus'],
+  ['Timer de sono: boa noite', 'Sleep timer: good night', 'Minuteur de sommeil : bonne nuit', 'Sleep-Timer: gute Nacht'],
+  ['Horário de dormir: boa noite', 'Bedtime: good night', 'Heure du coucher : bonne nuit', 'Schlafenszeit: gute Nacht'],
+  ['Brief terminou', 'Brief finished', 'Brief terminé', 'Brief beendet'],
+  ['Atualizando feeds…', 'Refreshing feeds…', 'Actualisation des flux…', 'Feeds werden aktualisiert…'],
+  ['Tudo em dia', 'All caught up', 'Tout est à jour', 'Alles erledigt'],
+  ['Baixando…', 'Downloading…', 'Téléchargement…', 'Wird heruntergeladen…'],
+  ['Episódio baixado', 'Episode downloaded', 'Épisode téléchargé', 'Folge heruntergeladen'],
+  ['Download apagado', 'Download deleted', 'Téléchargement supprimé', 'Download gelöscht'],
+  ['Downloads apagados', 'Downloads deleted', 'Téléchargements supprimés', 'Downloads gelöscht'],
+  ['Estatísticas apagadas', 'Statistics deleted', 'Statistiques supprimées', 'Statistiken gelöscht'],
+  ['Sincronizado', 'Synced', 'Synchronisé', 'Synchronisiert'],
+  ['Sem sincronização', 'No sync', 'Sans synchronisation', 'Keine Synchronisierung']
+];
+const PHRASE_MAP = {};
+for (const row of PHRASES) PHRASE_MAP[row[0]] = row;
+const PHRASE_KEYS = Object.keys(PHRASE_MAP).sort((a, b) => b.length - a.length);
+function trText(s) {
+  const lang = langOf();
+  if (lang === 'pt-BR' || !s || !/[A-Za-zÀ-ÿ]/.test(s)) return s;
+  const idx = LANG_IDX[lang];
+  const trimmed = s.trim();
+  if (PHRASE_MAP[trimmed]) return s.replace(trimmed, PHRASE_MAP[trimmed][idx]);
+  let out = s;
+  for (const k of PHRASE_KEYS) {
+    if (k.length < 4) continue;
+    if (out.includes(k)) out = out.split(k).join(PHRASE_MAP[k][idx]);
+  }
+  return out;
+}
+const TR_SKIP = '.user-text,.pv-title,.sh-title,.sh-desc,.sheet-desc,.cue,.chap,.news-row .t,.feat-s,.feat-t,.bt,.hero-open .clamp2,.pv-show,script,style,textarea';
+function trNode(root) {
+  if (!root || langOf() === 'pt-BR') return;
+  document.documentElement.lang = langOf();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    const el = n.parentElement;
+    if (!el || el.closest(TR_SKIP) || el.closest('[data-notr]')) continue;
+    if (el.closest('.ep') && (el.classList.contains('t'))) continue;
+    const v = trText(n.nodeValue);
+    if (v !== n.nodeValue) n.nodeValue = v;
+  }
+  root.querySelectorAll && root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => {
+    if (el.closest('[data-notr]')) return;
+    ['placeholder', 'aria-label', 'title'].forEach(a => {
+      const v = el.getAttribute(a);
+      if (v) { const nv = trText(v); if (nv !== v) el.setAttribute(a, nv); }
+    });
+  });
+}
+
 // ---------------------------------------------------------------- navegação
 let view = 'home', arg = null;
-const TABS = [['home', 'Início'], ['lib', 'Biblioteca'], ['disc', 'Descobrir'], ['stats', 'Estatísticas'], ['set', 'Ajustes']];
+const TABS = [['home', 'Cortina'], ['lib', 'Vozes'], ['disc', 'Descobrir'], ['ditos', 'Ditos'], ['set', 'Ajustes']];
 function go(v, a, replace) {
   const h = '#/' + v + (a != null ? '/' + encodeURIComponent(a) : '');
   if (replace) history.replaceState(null, '', h); else if (location.hash !== h) history.pushState(null, '', h);
@@ -721,7 +1279,7 @@ function setRoute() {
   if (view === 'disc') discLoad();
 }
 window.addEventListener('popstate', setRoute);
-const activeTab = () => view === 'chart' ? 'disc' : view === 'show' || view === 'smart' || view === 'folder' ? 'lib' : view === 'player' ? null : view;
+const activeTab = () => view === 'chart' ? 'disc' : view === 'show' || view === 'smart' || view === 'folder' || view === 'lista' ? 'lib' : view === 'stats' ? 'ditos' : view === 'player' ? null : view;
 
 // ---------------------------------------------------------------- componentes
 // Capas no tamanho em que aparecem: 3 faixas para maximizar reuso de cache;
@@ -758,12 +1316,13 @@ const feedTitle = url => (sub(url) || PREV[url] || {}).title || '';
 function epRow(id, opts = {}) {
   const e = ep(id); if (!e) return '';
   const pr = db.prog[id]; const pct = pr && pr.dur && !pr.done ? Math.min(100, Math.max(0, pr.pos / pr.dur * 100)) : 0;
-  const meta = [opts.showFeed !== false ? feedTitle(e.feed) : fmtDate(e.date), fmtD(e.dur), isDone(id) ? 'ouvido' : ''].filter(Boolean).join(' · ');
+  const metaHead = opts.showFeed !== false ? feedTitle(e.feed) : fmtDate(e.date);
+  const metaTail = [fmtD(e.dur), isDone(id) ? 'ouvido' : ''].filter(Boolean).join(' · ');
   return `<div class="ep" data-key="${opts.key || id}">
     ${opts.handle || ''}
     <button class="tile" style="flex-direction:row;gap:12px;flex:1;min-width:0;align-items:center" data-a="epinfo" data-x="${id}">
       ${cov(epImg(e), feedTitle(e.feed), '48px', '9px', 11)}
-      <span class="meta"><span class="t ell">${esc(e.title)}</span><span class="m ell">${esc(meta)}</span>${pct ? `<span class="prog"><i style="width:${pct}%"></i></span>` : ''}</span>
+      <span class="meta"><span class="t ell">${esc(e.title)}</span><span class="m ell"><span class="user-text">${esc(metaHead)}</span>${metaTail ? ' · ' + esc(metaTail) : ''}</span>${pct ? `<span class="prog"><i style="width:${pct}%"></i></span>` : ''}</span>
     </button>
     ${DL[id] ? I.ok.replace('#7BC47F', 'var(--tx3)') : DLING[id] ? '<span class="spin"></span>' : ''}
     ${opts.tail || `<button class="ib ghost" aria-label="Tocar" data-a="play" data-x="${id}">${db.cur === id && !A.paused ? I.pause : I.play}</button>`}
@@ -829,6 +1388,29 @@ function renderBar() { const h = bar(); if (h !== lastBar) { lastBar = h; morph(
 const V = {};
 const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+let inboxOpen = new Set();
+function masthead() {
+  const d = new Date();
+  const f = new Intl.DateTimeFormat(langOf(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  return `<header class="masthead"><div class="mast-brand">${LOGO(42)}<div><h1 class="mast-name">Akusma<i>.</i></h1><small>${tt('tagline')}</small></div></div><div class="mast-date">${esc(f.charAt(0).toUpperCase() + f.slice(1))}</div></header>`;
+}
+function inboxStacks(ids) {
+  const byFeed = new Map();
+  ids.forEach(id => { const f = ep(id).feed; if (!byFeed.has(f)) byFeed.set(f, []); byFeed.get(f).push(id); });
+  let out = '', shown = 0;
+  for (const [feed, list] of byFeed) {
+    if (shown >= 30) break;
+    const ps = (sub(feed) || {}).ps || {};
+    const lim = ps.inboxLimit != null ? ps.inboxLimit : (db.set.inboxLimit != null ? db.set.inboxLimit : 1);
+    const open = inboxOpen.has(feed) || !lim;
+    const vis = open ? list : list.slice(0, lim);
+    out += vis.map(id => swRow(id, epRow(id, { key: 'in-' + id, tail: `<button class="dplus" data-a="toQueue" data-x="${id}" aria-label="Adicionar à fila">${I.plus}</button>` }), ['toQueue', I.plus + ' Fila'], ['archive', I.arch + ' Arquivar'])).join('');
+    shown += vis.length;
+    if (!open && list.length > lim) out += `<button class="stack-more" data-a="inboxStack" data-x="${esc(feed)}">+ ${list.length - lim} de ${esc(feedTitle(feed))} · mostrar</button>`;
+    else if (open && lim && list.length > lim) out += `<button class="stack-more" data-a="inboxStack" data-x="${esc(feed)}">Mostrar menos de ${esc(feedTitle(feed))}</button>`;
+  }
+  return out;
+}
 V.home = () => {
   const d = new Date();
   const hasSubs = Object.keys(db.subs).length > 0;
@@ -837,56 +1419,122 @@ V.home = () => {
   const inboxIds = db.inbox.filter(id => ep(id));
   const queueIds = db.queue.filter(id => ep(id));
   const qTotal = queueIds.reduce((a, id) => a + Math.max(0, ((ep(id) || {}).dur || 0) - posOf(id)), 0);
-  return `<div class="page">
-    <header class="lt"><div style="flex:1;min-width:0"><span class="sub">${DIAS[d.getDay()]}, ${d.getDate()} de ${['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][d.getMonth()]}</span><h1>${greet()}</h1></div>
+  return `<div class="page">${masthead()}
+    <header class="lt"><div style="flex:1;min-width:0"><span class="sub">${langOf() === 'pt-BR' ? DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][d.getMonth()] : (() => { const f = new Intl.DateTimeFormat(langOf(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d); return f.charAt(0).toUpperCase() + f.slice(1); })()}</span><h1>${greet()}</h1>${inboxIds.length ? `<span class="sub">Você tem <b style="color:var(--tx)">${inboxIds.length} episódio${inboxIds.length > 1 ? 's' : ''} novo${inboxIds.length > 1 ? 's' : ''}</b> esperando</span>` : ''}</div>
       <button class="ib" data-a="go" data-x="disc" aria-label="Buscar">${I.search}</button></header>
     ${!hasSubs ? `<div class="card" style="display:flex;flex-direction:column;gap:12px;padding:22px"><h2 style="font-size:22px">Comece seguindo seus podcasts</h2><p class="mut" style="line-height:1.5">Busque pelo nome, cole o link RSS ou traga suas inscrições de outro app com um arquivo OPML.</p><div class="wrapchips"><button class="btn pri" data-a="go" data-x="disc">Buscar podcasts</button><button class="btn" data-a="opmlImport">Importar XML / OPML</button></div></div>` : ''}
     ${ce ? (() => { const dd = durOf(cont), ps = cont === db.cur && A.src ? A.currentTime || posOf(cont) : posOf(cont), tc = tintOf(epImg(ce)), playing = cont === db.cur && !A.paused, rem = dd ? fmtD(Math.max(0, dd - ps)) : '';
-      return `<div class="hero glass" style="${tc ? `background:linear-gradient(135deg,rgba(${tc},.42),rgba(${tc},.10) 75%,#0B0C0F)` : ''}">
+      return `<div class="hero glass veil" style="${tc ? `background:linear-gradient(135deg,rgba(${tc},.42),rgba(${tc},.10) 75%,#0B0C0F)` : ''}">
       <button class="hero-open" data-a="openPlayer" data-x="${cont}" aria-label="Abrir o player">${cov(epImg(ce), feedTitle(ce.feed), '96px', '18px', 18).replace('<span class="cov"', '<span class="cov" data-vt="' + cont + '"')}
-      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.7)">${playing ? 'Tocando agora' : 'Continuar'}</span><span class="clamp2" style="font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.25">${esc(ce.title)}</span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:600;color:rgba(255,255,255,.7)">${tt('behind')} · ${playing ? 'Tocando agora' : 'Continuar'}</span><span class="clamp2" style="font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.25">${esc(ce.title)}</span>
       <span class="ell" style="font-size:12px;color:rgba(255,255,255,.7)">${esc(feedTitle(ce.feed))}${rem ? ' · faltam ' + rem : ''}</span>
       <span class="prog" style="background:rgba(255,255,255,.18)"><i style="width:${dd ? Math.min(100, Math.max(0, ps / dd * 100)) : 0}%;background:#fff"></i></span></span></button>
       <button class="pp hero-play" data-a="${playing ? 'toggle' : 'playgo'}" data-x="${cont}" aria-label="${playing ? 'Pausar' : 'Tocar'}">${playing ? I.pause : I.play}</button></div>`; })() : ''}
+    ${hasSubs ? `<section><div class="sect"><h2>${tt('how_are_you')}</h2></div>
+      <div class="modes">${MODES.map(([k, t, d2], i) => `<button class="mode m${i} ${db.mode === k ? 'sel' : ''}" data-a="mode" data-x="${k}" aria-pressed="${db.mode === k}"><b>${tt('mode_' + k)}</b><span>${tt('mode_' + k + '_d')}</span></button>`).join('')}</div>
+      ${db.mode ? (() => { const ids = modeEps(db.mode); const m = MODES.find(x => x[0] === db.mode); return `<div class="list" style="margin-top:12px">${ids.length ? ids.map(id => epRow(id, { key: 'mode-' + id })).join('') : '<div class="empty"><span>Nada combina com o modo ' + m[1] + ' agora.</span></div>'}</div>
+      ${db.mode === 'noite' && !sleep ? '<button class="btn" style="margin-top:10px" data-a="sleepSet" data-x="30">Ligar timer de sono de 30 min</button>' : ''}`; })() : ''}
+    </section>` : ''}
     <div class="two">
-      <section><div class="sect"><h2>Caixa de entrada${inboxIds.length ? ` <span class="mut">${inboxIds.length}</span>` : ''}</h2>${inboxIds.length ? '<button class="link" data-a="inboxClear">Arquivar tudo</button>' : ''}</div>
-        ${inboxIds.length ? `<div class="list">${inboxIds.slice(0, 30).map(id => swRow(id, epRow(id, { key: 'in-' + id, tail: `<button class="dplus" data-a="toQueue" data-x="${id}" aria-label="Adicionar à fila">${I.plus}</button>` }), ['toQueue', I.plus + ' Fila'], ['archive', I.arch + ' Arquivar'])).join('')}</div>
+      <section><div class="sect"><h2>Chegaram vozes${inboxIds.length ? ` <span class="mut">${inboxIds.length}</span>` : ''}</h2>${inboxIds.length ? '<button class="link" data-a="inboxClear">Arquivar tudo</button>' : ''}</div>
+        ${inboxIds.length ? `<div class="list">${inboxStacks(inboxIds)}</div>
         <p class="mut mo" style="font-size:13px;margin:8px 4px 0">Deslize para a direita para pôr na fila, para a esquerda para arquivar.</p>` : `<div class="card empty"><b>Tudo em dia</b><span>Episódios novos dos podcasts que você segue aparecem aqui.</span></div>`}
       </section>
       <section><div class="sect"><h2>A seguir${queueIds.length ? ` <span class="mut">${qTotal ? fmtH(qTotal) : queueIds.length}</span>` : ''}</h2></div>
-        ${queueIds.length ? `<div class="list">${queueIds.map(id => swRow(id, epRow(id, { key: 'q-' + id }), ['toNext', 'Tocar a seguir'], ['qRemove', I.x + ' Remover'])).join('')}</div>` : `<div class="card empty"><span>A fila está vazia. Deslize um episódio da caixa de entrada para a direita para adicionar.</span></div>`}
+        ${queueIds.length ? `<div class="list" id="qlist">${queueIds.map((id, i) => swRow(id, epRow(id, { key: 'q-' + id, handle: `<span class="qhandle" data-qi="${i}" role="button" aria-label="Arrastar para reordenar" title="Arrastar para reordenar">⠿</span>` }), ['toNext', 'Tocar a seguir'], ['qRemove', I.x + ' Remover'])).join('')}</div>
+        <p class="mut" style="font-size:13px;margin:8px 4px 0">Arraste pela pega para reordenar. Deslize para a esquerda para remover.</p>` : `<div class="card empty"><span>A fila está vazia. Deslize um episódio da caixa de entrada para a direita para adicionar.</span></div>`}
       </section>
     </div>
-    ${db.snips.length ? `<section><div class="sect"><h2>Momentos salvos</h2><button class="link" data-a="snipExport">Exportar</button></div><div class="hscroll">${db.snips.slice(0, 12).map(s => snipCard(s)).join('')}</div></section>` : ''}
+    ${db.snips.length ? `<section><div class="sect"><h2>Clips curtos</h2><button class="link" data-a="briefPlay">Ouvir Brief</button></div>
+      <p class="mut" style="font-size:13px;margin:-4px 0 10px">Os teus ditos como trechos com início e fim. O Brief toca ${Math.min(db.snips.length, 8)} deles em sequência, como um episódio seu.</p>
+      <div class="hscroll">${snipsSorted().slice(0, 12).map(s => snipCard(s)).join('')}</div></section>
+    <section><div class="sect"><h2>Ditos guardados</h2><button class="link" data-a="snipExport">Exportar</button></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <select class="sel" data-c="snipSort" aria-label="Ordenar momentos">${[['date', 'Mais recentes'], ['at', 'Pelo minuto'], ['ep', 'Pelo episódio']].map(([k, t]) => `<option value="${k}" ${snipSort === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        ${snipCols().map(c => `<button class="chip ${snipCol === c ? 'on' : ''}" data-a="snipCol" data-x="${esc(c)}">${esc(c)}</button>`).join('')}
+        ${snipCol ? '<button class="chip" data-a="snipCol" data-x="">Todas</button>' : ''}
+      </div>
+      <div class="hscroll">${snipsSorted().slice(0, 12).map(s => snipCard(s)).join('')}</div></section>` : ''}
   </div>`;
 };
 function snipCard(s, tint) {
-  const e = ep(s.ep);
-  return `<button class="card" style="flex:0 0 260px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;text-align:left;color:var(--tx)${tint ? ';background:#12292A;border-color:#1F3A3B' : ''}" data-a="snipPlay" data-x="${s.id}">
+  const e = ep(s.ep), c = clipOf(s);
+  return `<div class="card snip-card" style="${tint ? 'background:#12292A;border-color:#1F3A3B;' : ''}">
+    <button class="snip-main" data-a="snipPlay" data-x="${s.id}" aria-label="Ouvir este momento">
     <span class="row" style="gap:8px;width:100%">${cov(e ? epImg(e) : '', feedTitle(s.feed), '28px', '8px', 9)}<span class="mut ell" style="font-size:12px;flex:1">${esc(feedTitle(s.feed))}</span><span style="font-size:12px;color:var(--acc);font-weight:600">${fmtT(s.at)}</span></span>
-    <span style="font-size:14px;line-height:1.45">${s.q ? '“' + esc(s.q) + '”' : esc(e ? e.title : 'Momento salvo')}</span></button>`;
+    ${s.title ? `<span style="font-size:15px;font-weight:650;line-height:1.35">${esc(s.title)}</span>` : ''}
+    <span style="font-size:14px;line-height:1.45">${s.q ? '“' + esc(s.q) + '”' : esc(e ? e.title : 'Momento salvo')}</span>
+    ${s.note ? `<span class="mut" style="font-size:13px;line-height:1.45">${esc(s.note)}</span>` : ''}
+    <span class="mut" style="font-size:12px">Clip ${fmtT(c.start)}–${fmtT(c.end)}${s.col ? ' · ' + esc(s.col) : ''}</span></button>
+    <button class="ib ghost snip-edit" data-a="snipEdit" data-x="${s.id}" aria-label="Editar dito">${I.more}</button></div>`;
 }
 
-let libFilter = 'pod', libFolder = '';
+let libFilter = 'pod', libFolder = '', libCat = '';
 V.lib = () => {
   const subs = Object.values(db.subs).sort((a, b) => (b.lastDate || 0) - (a.lastDate || 0));
   const folders = [...new Set(subs.map(s => s.folder).filter(Boolean))].sort();
-  const F = [['pod', 'Podcasts'], ['new', 'Novos'], ['prog', 'Em andamento'], ['dl', 'Baixados'], ['done', 'Ouvidos']];
+  const F = [['pod', 'Podcasts'], ['recent', 'Recentes'], ['queue', 'Fila'], ['prog', 'Em andamento'], ['short', 'Curtos'], ['new', 'Novos'], ['dl', 'Baixados'], ['fav', 'Favoritos'], ['done', 'Ouvidos']];
   let list = '';
   if (libFilter === 'pod') {
-    const shown = libFolder ? subs.filter(s => s.folder === libFolder) : subs;
-    list = `<section><div class="sect"><h2>${libFolder ? esc(libFolder) : 'Inscrições'} <span class="mut" style="font-weight:500">· ${shown.length}</span></h2>${libFolder ? '<button class="link" data-a="folderAll">Ver todas</button>' : ''}</div>
+    const shown = subs.filter(s => (!libFolder || s.folder === libFolder) && (!libCat || (s.cat || 'Outros') === libCat));
+    list = `<section><div class="sect"><h2>${libFolder ? esc(libFolder) : 'Inscrições'} <span class="mut" style="font-weight:500">· ${shown.length}</span></h2>${libFolder || libCat ? '<button class="link" data-a="folderAll">Ver todas</button>' : ''}</div>
       <div class="subs">${shown.map(s => { const n = (s.eps || []).filter(id => ep(id) && ep(id).date > (s.seenAt || 0) && !db.prog[id]).length; return `<button class="tile" data-a="go" data-x="show" data-y="${esc(s.url)}"><span style="position:relative">${cov(s.image, s.title, '100%', '14px', 16).replace('width:100%;height:100%', 'width:100%;aspect-ratio:1')}${n ? `<span class="nb">${n}</span>` : ''}</span><span class="ell" style="font-size:12px;font-weight:500">${esc(s.title)}</span></button>`; }).join('')}</div>
       ${!subs.length ? '<div class="card empty"><span class="mut">Você ainda não segue nenhum podcast.</span><button class="btn pri" data-a="go" data-x="disc">Descobrir</button></div>' : ''}</section>`;
   } else {
     const all = Object.keys(db.eps).filter(id => sub(ep(id).feed));
-    const pick = { new: id => !db.prog[id] && ep(id).date > now() - 14 * 864e5, prog: id => posOf(id) > 5, dl: id => DL[id], done: id => isDone(id) }[libFilter];
-    const ids = all.filter(pick).sort((a, b) => libFilter === 'prog' ? ((db.prog[b] && db.prog[b].t) || 0) - ((db.prog[a] && db.prog[a].t) || 0) : (ep(b).date || 0) - (ep(a).date || 0)).slice(0, 80);
-    list = `<section>${ids.length ? `<div class="list">${ids.map(id => epRow(id)).join('')}</div>` : '<div class="card empty"><span>Nada por aqui.</span></div>'}</section>`;
+    if (libFilter === 'snips') {
+      list = `<section><div class="sect"><h2>Ditos guardados</h2><button class="link" data-a="snipExport">Exportar</button></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <select class="sel" data-c="snipSort" aria-label="Ordenar momentos">${[['date', 'Mais recentes'], ['at', 'Pelo minuto'], ['ep', 'Pelo episódio']].map(([k, t]) => `<option value="${k}" ${snipSort === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          ${snipCols().map(c => `<button class="chip ${snipCol === c ? 'on' : ''}" data-a="snipCol" data-x="${esc(c)}">${esc(c)}</button>`).join('')}
+          ${snipCol ? '<button class="chip" data-a="snipCol" data-x="">Todas</button>' : ''}
+          ${db.snips.length ? '<button class="btn sm" data-a="briefPlay">Ouvir Brief</button>' : ''}
+        </div>
+        ${snipsSorted().length ? `<div class="snip-grid">${snipsSorted().map(x => snipCard(x)).join('')}</div>` : '<div class="card empty"><span>Nenhum momento salvo ainda. No player, toque no marcador para guardar um trecho.</span></div>'}</section>`;
+    } else if (libFilter === 'smartdl') {
+      const rules = subs.filter(x => x.ps && (x.ps.autodl || x.ps.autoQueue));
+      list = `<section><div class="sect"><h2>Downloads inteligentes</h2></div>
+        <p class="mut" style="font-size:13px;margin-bottom:12px;line-height:1.5">Regras por podcast, separadas: <b style="color:var(--tx)">baixar automaticamente</b> só guarda o arquivo, <b style="color:var(--tx)">adicionar à fila</b> só decide onde o episódio entra. Ajuste em cada podcast, na aba Ajustes dele.</p>
+        ${rules.length ? `<div class="setg">${rules.map(x => `<button class="setr" style="width:100%;background:none;border:0;color:var(--tx);text-align:left" data-a="go" data-x="show" data-y="${esc(x.url)}">${cov(x.image, x.title, '40px', '10px', 10)}<span class="tx"><b>${esc(x.title)}</b><small>${[x.ps.autodl ? 'baixa os novos' : '', x.ps.autoQueue ? 'entra na fila sozinho' : ''].filter(Boolean).join(' · ')}</small></span>${CHEV}</button>`).join('')}</div>` : '<div class="card empty"><span>Nenhuma regra ativa. Abra um podcast, aba Ajustes, e ligue baixar ou entrar na fila automaticamente.</span></div>'}
+        <div class="sect" style="margin-top:22px"><h2>Baixados neste aparelho</h2></div>
+        ${Object.keys(DL).filter(id => ep(id)).length ? `<div class="list">${Object.keys(DL).filter(id => ep(id)).sort((a, b) => ep(b).date - ep(a).date).slice(0, 40).map(id => epRow(id)).join('')}</div>` : '<div class="card empty"><span>Nada baixado ainda.</span></div>'}</section>`;
+    } else {
+      const pick = {
+        recent: id => ep(id).date > now() - 7 * 864e5 && !isDone(id),
+        queue: id => db.queue.includes(id),
+        short: id => ep(id).dur && ep(id).dur <= 25 * 60 && !isDone(id),
+        fav: id => favOf(id),
+        new: id => !db.prog[id] && ep(id).date > now() - 14 * 864e5, prog: id => posOf(id) > 5, dl: id => DL[id], done: id => isDone(id)
+      }[libFilter];
+      let ids = all.filter(pick);
+      if (libFilter === 'queue') ids = db.queue.filter(id => ep(id));
+      else ids = ids.sort((a, b) => libFilter === 'prog' ? ((db.prog[b] && db.prog[b].t) || 0) - ((db.prog[a] && db.prog[a].t) || 0) : (ep(b).date || 0) - (ep(a).date || 0)).slice(0, 80);
+      list = `<section>${ids.length ? `<div class="list">${ids.map(id => epRow(id)).join('')}</div>` : '<div class="card empty"><span>Nada por aqui.</span></div>'}</section>`;
+    }
   }
-  return `<div class="page">
-    <header class="lt"><h1>Biblioteca</h1><button class="ib" data-a="addRss" aria-label="Adicionar podcast">${I.plus}</button></header>
+  return `<div class="page">${masthead()}
+    <header class="lt"><h1>Vozes</h1><button class="ib" data-a="addRss" aria-label="Adicionar podcast">${I.plus}</button></header>
+    <div class="lib-cards">${(() => {
+      const dlIds = Object.keys(DL).filter(id => ep(id));
+      const rules = subs.filter(x => x.ps && (x.ps.autodl || x.ps.autoQueue)).length;
+      const favN = Object.keys(db.favEps || {}).filter(id => ep(id)).length;
+      const stack = ids => `<span class="stack">${ids.slice(0, 3).map(id => cov(epImg(ep(id)), feedTitle(ep(id).feed), '34px', '9px', 9)).join('') || cov('', '', '34px', '9px', 9)}</span>`;
+      const card = (k, ids, t, m) => `<button class="lib-card ${libFilter === k ? 'sel' : ''}" data-a="libF" data-x="${k}">${stack(ids)}<b>${t}</b><span class="mut">${m}</span></button>`;
+      return card('dl', dlIds, 'Baixados', dlIds.length + (dlIds.length === 1 ? ' episódio' : ' episódios'))
+        + card('smartdl', dlIds, 'Downloads inteligentes', rules ? rules + (rules === 1 ? ' regra ativa' : ' regras ativas') : 'nenhuma regra')
+        + card('snips', db.snips.map(x => x.ep).filter(id => ep(id)), 'Ditos', db.snips.length + (db.snips.length === 1 ? ' nota' : ' notas'))
+        + card('fav', Object.keys(db.favEps || {}).filter(id => ep(id)), 'Favoritos', favN + (favN === 1 ? ' episódio' : ' episódios'));
+    })()}</div>
     <div class="chips">${F.map(([k, t]) => `<button class="chip ${libFilter === k ? 'on' : ''}" data-a="libF" data-x="${k}">${t}</button>`).join('')}</div>
+    ${libFilter === 'pod' ? (() => {
+      const today = Object.keys(db.eps).filter(id => sub(ep(id).feed) && fmtDate(ep(id).date) === 'Hoje' && !isDone(id)).sort((a, b) => ep(b).date - ep(a).date).slice(0, 6);
+      const cats = {}; subs.forEach(x => { const c = x.cat || 'Outros'; (cats[c] = cats[c] || []).push(x); });
+      const catList = Object.entries(cats).filter(([, v]) => v.length >= 1).sort((a, b) => b[1].length - a[1].length);
+      return `${today.length ? `<section><div class="sect"><h2>Hoje</h2></div><div class="list">${today.map(id => epRow(id)).join('')}</div></section>` : ''}
+      ${catList.length > 1 ? `<section><div class="sect"><h2>Pastas inteligentes</h2></div>
+        <p class="mut" style="font-size:13px;margin-bottom:10px">Automáticas pela categoria do feed. Suas pastas manuais continuam abaixo.</p>
+        <div class="cat-grid">${catList.map(([c, v]) => `<button class="cat-card ${libCat === c ? 'sel' : ''}" data-a="libCat" data-x="${esc(c)}" style="background:linear-gradient(160deg,${colorOf(c)}55,#101114)"><span class="stack">${v.slice(0, 3).map(x => cov(x.image, x.title, '34px', '9px', 9)).join('')}</span><b>${esc(c)}</b><span class="mut">${v.length} podcast${v.length > 1 ? 's' : ''}</span></button>`).join('')}</div></section>` : ''}`;
+    })() : ''}
     ${libFilter === 'pod' && folders.length ? `<section><div class="sect"><h2>Pastas</h2></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">${folders.map(f => { const ss = subs.filter(s => s.folder === f); return `<button class="card tile" style="padding:10px;gap:10px${libFolder === f ? ';box-shadow:inset 0 0 0 2px var(--acc)' : ''}" data-a="folder" data-x="${esc(f)}"><span style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%">${[0, 1, 2, 3].map(i => ss[i] ? cov(ss[i].image, ss[i].title, '100%', '8px', 10).replace('width:100%;height:100%', 'width:100%;aspect-ratio:1') : '<span style="aspect-ratio:1;border-radius:6px;background:var(--grp2);display:block"></span>').join('')}</span><span class="row" style="justify-content:space-between;width:100%;font-size:15px;font-weight:600">${esc(f)}<span class="mut num" style="font-weight:500">${ss.length}</span></span></button>`; }).join('')}</div></section>` : ''}
     ${libFilter === 'pod' ? `<section><div class="sect"><h2>Playlists inteligentes</h2><button class="link" data-a="smartNew">Criar regra</button></div><div class="setg">${db.smart.map((p, i) => `<button class="setr" style="width:100%;background:none;border:0;color:var(--tx);text-align:left" data-a="go" data-x="smart" data-y="${p.id}"><span style="width:34px;height:34px;border-radius:9px;background:var(--grp2);display:flex;align-items:center;justify-content:center;flex-shrink:0">${I.smart(COLORS[i % COLORS.length])}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:14px;font-weight:600">${esc(p.name)}</span><span class="mut ell" style="font-size:12px">${esc(ruleText(p))}</span></span><span class="mut num" style="font-size:15px">${smartIds(p).length}</span>${CHEV}</button>`).join('')}</div></section>` : ''}
     ${list}
@@ -984,7 +1632,7 @@ V.show = () => {
   const heard = Object.values(db.stats).reduce((a, d) => a + Object.values(d.days || {}).reduce((b, x) => b + ((x.f || {})[url] || 0), 0), 0);
   const host = (() => { try { return p.link ? new URL(p.link).hostname.replace(/^www\./, '') : ''; } catch (e) { return ''; } })();
   const rating = (s && s.rating) || 0;
-  const tabs = [['eps', 'Episódios'], ...(s ? [['set', 'Ajustes']] : []), ['like', 'Parecidos'], ['sn', 'Momentos']];
+  const tabs = [['eps', 'Episódios'], ...(s ? [['set', 'Ajustes']] : []), ['like', 'Parecidos'], ['sn', 'Ditos']];
   if (!tabs.some(t => t[0] === showTab)) showTab = 'eps';
   let body = '';
   if (showTab === 'eps') {
@@ -1004,7 +1652,9 @@ V.show = () => {
         <div class="setr"><span class="tx"><b>Velocidade</b></span><select class="sel" data-c="ps" data-k="speed" data-x="${esc(url)}">${opt(speedOpts, ps.speed || '')}</select></div>
         <div class="setr"><span class="tx"><b>Pular início</b><small>Vinheta e propaganda do começo</small></span><select class="sel" data-c="ps" data-k="intro" data-x="${esc(url)}">${opt(secs, ps.intro || 0)}</select></div>
         <div class="setr"><span class="tx"><b>Pular final</b><small>Créditos e chamadas do fim</small></span><select class="sel" data-c="ps" data-k="outro" data-x="${esc(url)}">${opt(secs, ps.outro || 0)}</select></div>
-        <div class="setr"><span class="tx"><b>Baixar episódios novos</b></span><button class="sw ${ps.autodl ? 'on' : ''}" role="switch" aria-checked="${!!ps.autodl}" aria-label="Baixar episódios novos" data-a="psToggle" data-x="${esc(url)}" data-y="autodl"><span></span></button></div>
+        <div class="setr"><span class="tx"><b>Downloads inteligentes</b><small>Baixa os episódios novos sozinho, sem mexer na fila</small></span><button class="sw ${ps.autodl ? 'on' : ''}" role="switch" aria-checked="${!!ps.autodl}" aria-label="Downloads inteligentes" data-a="psToggle" data-x="${esc(url)}" data-y="autodl"><span></span></button></div>
+        <div class="setr"><span class="tx"><b>Adicionar à fila automaticamente</b><small>Episódios novos entram direto na fila</small></span><button class="sw ${ps.autoQueue ? 'on' : ''}" role="switch" aria-checked="${!!ps.autoQueue}" aria-label="Adicionar à fila automaticamente" data-a="psToggle" data-x="${esc(url)}" data-y="autoQueue"><span></span></button></div>
+        <div class="setr"><span class="tx"><b>Na caixa de entrada</b><small>Quantos episódios deste podcast aparecem antes de agrupar</small></span><select class="sel" data-c="ps" data-k="inboxLimit" data-x="${esc(url)}">${opt([['', 'Padrão'], [1, '1'], [2, '2'], [3, '3'], [5, '5'], [0, 'Sem limite']], ps.inboxLimit != null ? ps.inboxLimit : '')}</select></div>
         <div class="setr"><span class="tx"><b>Pasta</b></span><button class="btn sm" data-a="setFolder" data-x="${esc(url)}">${s.folder ? esc(s.folder) : 'Escolher'}</button></div>
       </div>
       <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Episódios novos vão para</span><div class="seg">${[['', 'Padrão'], ['inbox', 'Caixa de entrada'], ['queue', 'Fila'], ['archive', 'Arquivo']].map(([k, t]) => `<button class="${(ps.dest || '') === k ? 'on' : ''}" data-a="psDest" data-x="${esc(url)}" data-y="${k}">${t}</button>`).join('')}</div></div>
@@ -1014,7 +1664,7 @@ V.show = () => {
     if (!gid) body = '<p class="mut" style="padding:12px 0">Não sei a categoria deste podcast para sugerir parecidos.</p>';
     else { loadTop(gid); const l = D.top[tk(gid)]; body = l ? (l.filter(r => !isFollowing(r) && (r.title || '').toLowerCase() !== (p.title || '').toLowerCase()).slice(0, 12).map(resultCard).join('') || '<p class="mut">Nada novo por aqui.</p>') : loadingRow; }
   } else {
-    const sn = db.snips.filter(x => x.feed === url);
+    const sn = snipsSorted(db.snips.filter(x => x.feed === url));
     body = sn.length ? `<div class="hscroll" style="flex-direction:column">${sn.map(x => snipCard(x).replace('flex:0 0 260px', 'width:100%')).join('')}</div>` : '<p class="mut" style="padding:12px 0">Nenhum momento salvo deste podcast ainda. No player, toque no marcador para guardar um trecho.</p>';
   }
   const desc = p.desc || '';
@@ -1066,7 +1716,7 @@ const ccNamer = (() => { try { return new Intl.DisplayNames(['pt-BR'], { type: '
 const ccName = c => { try { return (ccNamer && ccNamer.of(c.toUpperCase())) || c.toUpperCase(); } catch (e) { return c.toUpperCase(); } };
 const CC_SORTED = CCS.map(c => [c, ccName(c)]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
 const myCountries = () => { const l = (db.set.countries || []).filter(c => CCS.includes(c)); return l.length ? l : [db.set.country || 'br']; };
-const curCC = () => { const l = myCountries(); return D.cc && l.includes(D.cc) ? D.cc : (l.includes(db.set.country) ? db.set.country : l[0]); };
+const curCC = () => { const l = myCountries(); return D.cc && CCS.includes(D.cc) ? D.cc : (l.includes(db.set.country) ? db.set.country : l[0]); };
 const tk = gid => curCC() + ':' + gid;
 async function topChart(gid) {
   const cc = curCC(), key = cc + ':' + gid;
@@ -1140,6 +1790,7 @@ V.disc = () => {
   if (D.loading || D.res) return head + (D.loading ? '<div class="row mut"><span class="spin"></span> Buscando…</div>' : `<section><div class="sect"><h2>Resultados</h2><button class="link" data-a="clearSearch">Limpar</button></div>${D.res.map(resultCard).join('') || '<p class="mut">Nada encontrado.</p>'}</section>`) + '</div>';
   const key = tk(g), top = D.top[key];
   let out = head;
+  if (!g) out += `<section><div class="sect"><h2>O mundo está ouvindo</h2></div>${worldMap()}</section>`;
   out += `<section class="dband">${top ? featured(top, 'car-feat') : D.failedTop[key] ? '<p class="mut">Não consegui carregar os destaques agora. Verifique a internet.</p>' : loadingRow}</section>`;
   out += `<section>${sectHead(g ? 'Em alta em ' + esc(gName(g)) : 'Em alta', g || '0')}${top ? pagedList(top.slice(7), 'car-trend') : D.failedTop[key] ? '' : loadingRow}</section>`;
   if (!g) {
@@ -1159,6 +1810,15 @@ V.disc = () => {
   }
   return out + '</div>';
 };
+const MAP_CC = [['ca', 15, 22], ['us', 17, 34], ['mx', 14, 47], ['br', 29, 64], ['ar', 26, 80], ['gb', 43, 22], ['pt', 41, 36], ['es', 45, 41], ['fr', 47, 31], ['de', 51, 26], ['pl', 56, 25], ['se', 53, 15], ['it', 52, 39], ['tr', 59, 37], ['ae', 63, 45], ['za', 53, 68], ['in', 69, 47], ['kr', 81, 36], ['jp', 87, 33], ['au', 84, 68]];
+function worldMap() {
+  const cc = curCC(), top = D.top[tk(0)];
+  return `<div class="worldmap" role="group" aria-label="Mapa de tendências por país">
+    ${MAP_CC.map(([c, x, y]) => `<button class="pin ${c === cc ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-a="ccPick" data-x="${c}" aria-label="Em alta em ${esc(ccName(c))}" title="${esc(ccName(c))}">${c.toUpperCase()}</button>`).join('')}
+    <div class="map-foot"><b>Em alta em ${esc(ccName(cc))}</b><span class="mut">${top && top[0] ? '1. ' + esc(top[0].title) : 'carregando ranking…'}</span></div>
+  </div>
+  <p class="mut" style="font-size:12px;margin-top:8px">Sobre os rankings por país que o app já busca. Toque num país para ver o que está em alta lá; nenhum dado novo sai do aparelho.</p>`;
+}
 function discLoad() { }
 // pontinhos dos carrosséis (agrupado por frame para evitar travamento na rolagem)
 const snapRafs = new WeakMap();
@@ -1197,11 +1857,49 @@ function aggStats(pName) {
     if (k >= from) { A2.s += d.s; A2.m += d.m; A2.e += d.e; for (const [f, s] of Object.entries(d.f || {})) A2.f[f] = (A2.f[f] || 0) + s; const dow = (new Date(k + 'T12:00').getDay() + 6) % 7; (d.h || []).forEach((v, h) => A2.heat[dow][h >> 1] += v); }
     else if (k >= prevFrom && lim < 1e5) A2.prev += d.s;
   }
-  let streak = 0; for (let i = 0; ; i++) { const k = dayKey(new Date(now() - i * 864e5)); if ((A2.days[k] || 0) >= 60) streak++; else if (i > 0) break; if (i > 3650) break; }
-  A2.streak = streak; A2.snips = db.snips.filter(s => dayKey(new Date(s.created)) >= from).length;
+  A2.snips = db.snips.filter(s => dayKey(new Date(s.created)) >= from).length;
   statsMemo[p] = { k: mk, v: A2 };
   return A2;
 }
+function weeklyReview() {
+  const w = aggStats('Semana');
+  if (!w.s && !w.snips) return '';
+  const top = Object.entries(w.f).sort((x, y) => y[1] - x[1]);
+  const cats = {}; top.forEach(([f, s]) => { const c = (sub(f) || {}).cat || 'Outros'; cats[c] = (cats[c] || 0) + s; });
+  const topCat = Object.entries(cats).sort((x, y) => y[1] - x[1])[0];
+  const resume = Object.keys(db.prog).filter(id => ep(id) && posOf(id) > 5 && now() - (db.prog[id].t || 0) > 2 * 864e5)
+    .sort((x, y) => (db.prog[x].t || 0) - (db.prog[y].t || 0)).slice(0, 3);
+  const weekSnips = db.snips.filter(s => now() - s.created < 7 * 864e5);
+  return `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px">
+    <div class="sect" style="margin:0"><h2 style="font-size:16px">Sua semana</h2><span class="mut" style="font-size:12px">revisão semanal, sem cobrança</span></div>
+    <p style="font-size:14px;line-height:1.6;color:rgba(255,255,255,.85)">Você ouviu <b>${fmtH(w.s)}</b>${top[0] ? ', mais de <b>' + esc((sub(top[0][0]) || {}).title || 'um podcast') + '</b>' : ''}${topCat ? ', sobretudo <b>' + esc(topCat[0].toLowerCase()) + '</b>' : ''}. ${w.e} episódio${w.e === 1 ? '' : 's'} concluído${w.e === 1 ? '' : 's'}${weekSnips.length ? ' e ' + weekSnips.length + ' momento' + (weekSnips.length > 1 ? 's' : '') + ' salvo' + (weekSnips.length > 1 ? 's' : '') : ''}.</p>
+    ${db.set.healthOn ? '<p class="mut" style="font-size:13px">Passos e calorias enquanto ouve: estrutura preparada, aguardando o Health Connect no Android. Ainda não lê dados de saúde.</p>' : ''}
+    ${resume.length ? `<div><span class="lbl">Para retomar, quando quiser</span><div class="list" style="margin-top:8px">${resume.map(id => epRow(id)).join('')}</div></div>` : ''}
+  </section>`;
+}
+
+V.ditos = () => {
+  const a = aggStats();
+  return `<div class="page">${masthead()}
+    <header class="lt"><div><h1>Ditos guardados</h1><p class="mut" style="margin-top:6px;font-size:15px">Ditos ouvidos atrás da cortina e retidos, com nota, coleções e clip.</p></div>
+    <button class="btn sm" data-a="snipExport">Exportar Markdown</button></header>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <select class="sel" data-c="snipSort" aria-label="Ordenar ditos">${[['date', 'Mais recentes'], ['at', 'Pelo minuto'], ['ep', 'Pelo episódio']].map(([k, t]) => `<option value="${k}" ${snipSort === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      ${snipCols().map(c => `<button class="chip ${snipCol === c ? 'on' : ''}" data-a="snipCol" data-x="${esc(c)}">${esc(c)}</button>`).join('')}
+      ${snipCol ? '<button class="chip" data-a="snipCol" data-x="">Todas</button>' : ''}
+      ${db.snips.length ? '<button class="btn sm pri" data-a="briefPlay">Ouvir o Brief</button>' : ''}
+    </div>
+    ${snipsSorted().length ? `<div class="snip-grid ditos-grid">${snipsSorted().map(x => snipCard(x)).join('')}</div>` : '<div class="card empty"><b>Nenhum dito guardado ainda</b><span>No player, toque no marcador para guardar o trecho que está tocando.</span></div>'}
+    ${weeklyReview()}
+    <section><div class="sect"><h2>A tua semana, em números</h2><button class="link" data-a="go" data-x="stats">Estatísticas completas</button></div>
+      <div class="bento">
+        <div class="card"><b style="font-size:24px">${fmtH(a.s)}</b><div class="mut" style="font-size:12px">tempo de escuta</div></div>
+        <div class="card"><b style="font-size:24px">${a.e}</b><div class="mut" style="font-size:12px">episódios concluídos</div></div>
+        <div class="card"><b style="font-size:24px">${db.snips.length}</b><div class="mut" style="font-size:12px">ditos guardados</div></div>
+        <div class="card"><b style="font-size:24px">${Object.keys(db.favEps || {}).length}</b><div class="mut" style="font-size:12px">favoritos</div></div>
+      </div></section>
+  </div>`;
+};
 V.stats = () => {
   const a = aggStats();
   const saved = Math.max(0, a.m - a.s);
@@ -1215,7 +1913,7 @@ V.stats = () => {
   let best = [0, 0, 0]; a.heat.forEach((r, d) => r.forEach((v, b) => { if (v > best[0]) best = [v, d, b]; }));
   const delta = period !== 'Tudo' && a.prev ? Math.round((a.s - a.prev) / a.prev * 100) : null;
   const dec = new Date().getMonth() === 11;
-  return `<div class="page">
+  return `<div class="page">${masthead()}${masthead()}
     <header class="lt"><h1>Estatísticas</h1></header>
     <div class="seg" style="max-width:460px">${['Semana', 'Mês', 'Ano', 'Tudo'].map(p => `<button class="${p === period ? 'on' : ''}" data-a="period" data-x="${p}">${p}</button>`).join('')}</div>
     ${!a.s ? '<div class="card empty"><b>Ainda sem dados</b><span class="mut" style="font-size:13px">Ouça alguns episódios e suas estatísticas aparecem aqui.</span></div>' : `
@@ -1223,10 +1921,11 @@ V.stats = () => {
       <div class="card span2" style="display:flex;flex-direction:column;gap:4px;padding:20px"><span class="mut" style="font-size:13px">Tempo ouvindo</span><span style="font-size:44px;font-weight:700;letter-spacing:-.04em">${fmtH(a.s)}</span>${delta != null ? `<span style="font-size:13px;color:${delta >= 0 ? 'var(--ok)' : 'var(--mut)'}">${delta >= 0 ? '+' : ''}${delta}% que o período anterior</span>` : ''}</div>
       <div class="card span2" style="display:flex;flex-direction:column;gap:6px;padding:20px"><span class="mut" style="font-size:13px">Tempo economizado com a velocidade</span><span style="font-size:34px;font-weight:700;letter-spacing:-.03em;color:var(--acc)">${fmtH(saved)}</span><span class="mut" style="font-size:12px">Você ouviu ${fmtH(a.m)} de áudio em ${fmtH(a.s)}</span></div>
       <div class="card"><b style="font-size:24px">${a.e}</b><div class="mut" style="font-size:12px">episódios concluídos</div></div>
-      <div class="card"><b style="font-size:24px">${a.streak}</b><div class="mut" style="font-size:12px">dias seguidos</div></div>
+      <div class="card"><b style="font-size:24px">${Object.keys(db.favEps || {}).length}</b><div class="mut" style="font-size:12px">episódios favoritos</div></div>
       <div class="card"><b style="font-size:24px">${a.snips}</b><div class="mut" style="font-size:12px">momentos salvos</div></div>
       <div class="card"><b style="font-size:24px">${top.length}</b><div class="mut" style="font-size:12px">podcasts diferentes</div></div>
     </div>
+    ${weeklyReview()}
     <div class="two">
       <section class="card" style="padding:18px"><div class="sect"><h2 style="font-size:16px">Quando você ouve</h2><span class="mut" style="font-size:12px">dia × horário</span></div>
         <div style="display:flex;flex-direction:column;gap:3px">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d, i) => `<div class="heat"><span class="mut" style="font-size:10px">${d}</span>${a.heat[i].map(v => `<span class="c" style="background:${lv(v)}"></span>`).join('')}</div>`).join('')}
@@ -1265,7 +1964,9 @@ V.set = () => {
     ]],
     ['Caixa de entrada e fila', [
       row('Usar caixa de entrada', 'Desligado, os episódios novos vão direto para a fila', sw('inbox', 'Usar caixa de entrada')),
-      row('Arquivar da caixa de entrada', 'Episódios esquecidos saem sozinhos', sel('archDays', [[0, 'Nunca'], [7, 'Após 7 dias'], [14, 'Após 14 dias'], [30, 'Após 30 dias']]))
+      row('Arquivar da caixa de entrada', 'Episódios esquecidos saem sozinhos', sel('archDays', [[0, 'Nunca'], [7, 'Após 7 dias'], [14, 'Após 14 dias'], [30, 'Após 30 dias']])),
+      row('Por podcast na caixa', 'Quantos episódios de cada podcast aparecem antes de agrupar numa pilha', sel('inboxLimit', [[1, '1'], [2, '2'], [3, '3'], [5, '5'], [0, 'Sem limite']])),
+      row('Horário de dormir', 'Se estiver tocando, pausa ao chegar essa hora', `<input type="time" class="sel" data-c="bedtime" value="${esc(db.set.bedtime || '')}" aria-label="Horário de dormir">`)
     ]],
     ['Downloads', [
       row('Apagar depois de ouvido', '', sw('delPlayed', 'Apagar depois de ouvido')),
@@ -1277,13 +1978,20 @@ V.set = () => {
       row('Atualizar agora', Object.keys(db.subs).length + ' podcasts', act('Atualizar', 'refresh')),
       row('Importar XML / OPML', 'Inscrições de outro app ou o XML (RSS) de um podcast', act('Importar', 'opmlImport')),
       row('Exportar OPML', 'Backup das inscrições', act('Exportar', 'opmlExport')),
+      row('Compartilhar minha lista', 'Um link com os feeds codificados nele, sem servidor no meio', act('Copiar link', 'shareList')),
       row('Países', 'Os rankings e destaques que você quer ver no Descobrir', `<button class="btn sm" data-a="ccSheet">${esc(myCountries().slice(0, 2).map(ccName).join(', ') + (myCountries().length > 2 ? ' +' + (myCountries().length - 2) : ''))}</button>`),
       row('País principal', 'Usado nas buscas e aberto primeiro no Descobrir', sel('country', myCountries().map(c => [c, ccName(c)])))
     ]],
-    ['Momentos', [
-      row('Exportar momentos', db.snips.length + ' salvos · Markdown, pronto para o Obsidian', act('Exportar', 'snipExport'))
+    ['Ditos', [
+      row('Exportar momentos', db.snips.length + ' salvos · Markdown, pronto para o Obsidian', act('Exportar', 'snipExport')),
+      row('Ouvir Brief', 'Seus momentos em sequência, como um episódio seu', act('Ouvir', 'briefPlay'))
+    ]],
+    ['Notícias relacionadas', [
+      row('Suas fontes RSS', (db.set.newsFeeds || []).length ? (db.set.newsFeeds || []).map(u => esc(u)).join('<br>') : 'Nenhuma fonte ainda. As notícias do player vêm só dos RSS que você escolher e são filtradas no aparelho.', act('Adicionar RSS', 'newsAdd')),
+      ...(db.set.newsFeeds || []).map(u => row(esc(u), '', `<button class="btn sm" data-a="newsDel" data-x="${esc(u)}">Remover</button>`))
     ]],
     ['Aparência', [
+      row('Idioma', 'Português (Brasil), English (UK), Français, Deutsch. Por padrão, segue o sistema', sel('lang', LANGS.map(([v, l]) => [v, v === '' ? tt('system_lang') : l]))),
       row('Cor de destaque', '', `<span class="row" style="gap:8px">${['#F5B544', '#C8F169', '#4FB3BF', '#B48EE0', '#E26D9A'].map(c => `<button aria-label="Cor ${c}" data-a="accent" data-x="${c}" style="width:30px;height:30px;border-radius:15px;background:${c};border:${db.set.accent === c ? '3px solid #F3F4F6' : '0'}"></button>`).join('')}</span>`),
       row('Efeito de vidro', 'Barra de abas e mini player translúcidos, flutuando sobre o conteúdo', sw('glass', 'Efeito de vidro')),
       row('Aba inicial', '', sel('tab', TABS.map(([k, t]) => [k, t])))
@@ -1294,12 +2002,27 @@ V.set = () => {
       row('Apagar todos os dados', 'Inscrições, fila, histórico e ajustes deste aparelho', act('Apagar tudo', 'wipe'))
     ]],
     ['Em breve', [
-      row('Cortar silêncio e realçar voz', 'Precisam de processamento de áudio nativo; chegam numa próxima versão', ''),
-      row('Transcrição gerada no aparelho', 'Por enquanto, só quando o podcast publica a transcrição', '')
+      row('Cortar silêncio e realçar voz', 'Estrutura preparada e desligada: precisa de processamento de áudio nativo no Android, ainda não funciona', sw('trimSilence', 'Cortar silêncio (preparado)')),
+      row('Realçar voz (Voice Boost)', 'Preparado e desligado, pelo mesmo motivo', sw('voiceBoost', 'Realçar voz (preparado)')),
+      row('Passos e calorias enquanto ouve', 'Estrutura preparada e desligada: precisa da permissão do Health Connect no Android, ainda não lê dados de saúde', sw('healthOn', 'Saúde enquanto ouve (preparado)')),
+      row('Transcrição gerada no aparelho', 'Por enquanto, só quando o podcast publica a transcrição; resumo e capítulos já são gerados aqui a partir dela', '')
     ]]
   ];
-  return `<div class="page"><header class="lt"><h1>Ajustes</h1></header><div class="sets">${groups.map(([t, rows]) => `<section style="display:flex;flex-direction:column;gap:8px"><h2 class="lbl">${t}</h2><div class="setg">${rows.join('')}</div></section>`).join('')}</div>
+  return `<div class="page">${masthead()}<header class="lt"><h1>Ajustes</h1></header><div class="sets">${groups.map(([t, rows]) => `<section style="display:flex;flex-direction:column;gap:8px"><h2 class="lbl">${t}</h2><div class="setg">${rows.join('')}</div></section>`).join('')}</div>
     <p class="mut" style="font-size:12px;text-align:center">Podcast ${esc(window.BUILD.v)} · <button class="link" data-a="url" data-x="https://github.com/rafaelpalvador/podcast-app/releases">novidades e downloads</button></p></div>`;
+};
+
+V.lista = () => {
+  let feeds = [];
+  try { feeds = JSON.parse(unb64url(arg || '')); } catch (e) { }
+  feeds = (Array.isArray(feeds) ? feeds : []).filter(u => /^https?:\/\//.test(u));
+  const novos = feeds.filter(u => !sub(u));
+  return `<div class="page" style="gap:18px"><button class="ib" data-a="back" aria-label="Voltar">${I.back}</button>
+    <header class="lt"><div><h1>Lista compartilhada</h1><p class="mut" style="margin-top:6px;font-size:15px">${feeds.length} podcast${feeds.length === 1 ? '' : 's'} neste link · ${novos.length} novo${novos.length === 1 ? '' : 's'} para você</p></div></header>
+    ${feeds.length ? `<div class="wrapchips"><button class="btn pri" data-a="listaImport" data-x="${esc(arg || '')}" ${novos.length ? '' : 'disabled'}>Seguir ${novos.length ? 'os ' + novos.length + ' novos' : 'todos'}</button></div>
+    <div class="setg">${feeds.map(u => `<div class="setr"><span class="tx"><b>${esc(feedTitle(u) || u.replace(/^https?:\/\//, ''))}</b><small>${sub(u) ? 'você já segue' : esc(u)}</small></span>${sub(u) ? I.ok : `<button class="btn sm" data-a="sub" data-x="${esc(u)}">Seguir</button>`}</div>`).join('')}</div>`
+    : '<div class="card empty"><span>Este link de lista não tem podcasts válidos.</span></div>'}
+  </div>`;
 };
 
 // ---- player
@@ -1309,32 +2032,45 @@ V.player = () => {
   const x = X[db.cur] || { ch: [], tr: [], loading: true };
   const d = A.duration || e.dur || 0;
   const ci = curIdx(x.ch);
-  const tabs = [['ch', 'Capítulos'], ['tr', 'Transcrição'], ['sn', 'Momentos'], ['nt', 'Notas']];
+  const tabs = [['rs', 'Resumo'], ['ch', 'Capítulos'], ['tr', 'Transcrição'], ['sn', 'Ditos'], ['nw', 'Notícias'], ['nt', 'Notas']];
+  if (ptab === 'nw') loadNews(false);
   const mySnips = db.snips.filter(s => s.ep === db.cur);
   const sp = String(A.playbackRate || 1).replace('.', ',');
   const img = epImg(e);
   coverTint(img);
   let body = '';
-  if (ptab === 'ch') body = x.ch.length ? x.ch.map((c, i) => `<button class="chap ${i === ci ? 'cur' : ''}" data-i="${i}" data-a="seekTo" data-x="${c.at}"><span class="chn">${i + 1}</span><span style="flex:1">${esc(c.t)}</span><span class="cht">${fmtT(c.at)}</span></button>`).join('') : `<p class="pv-mut">${x.loading ? 'Carregando…' : 'Este episódio não tem capítulos.'}</p>`;
-  if (ptab === 'tr') body = x.tr.length ? x.tr.map((c, i) => `<p class="cue" data-i="${i}" ${c.at >= 0 ? `data-a="seekTo" data-x="${c.at}"` : ''}>${c.who ? `<small>${esc(c.who)}</small>` : ''}${esc(c.t)}</p>`).join('') : `<p class="pv-mut">${x.loading ? 'Carregando…' : 'Este podcast não publica transcrição.'}</p>`;
-  if (ptab === 'sn') body = mySnips.map(s => `<button class="pv-snip" data-a="seekTo" data-x="${s.at}"><span class="cht">${fmtT(s.at)}</span><span>${s.q ? '“' + esc(s.q) + '”' : 'Momento salvo'}</span></button>`).join('') + `<p class="pv-mut" style="font-size:13px">Toque no marcador ao lado do título para salvar o trecho que está tocando.</p>`;
+  if (ptab === 'rs') body = `<p style="font-size:15px;line-height:1.65;color:rgba(255,255,255,.88)">${esc(x.summary || localSummary(e, x.tr))}</p>
+    <p class="pv-mut" style="font-size:12px;margin-top:10px">Resumo local, gerado no aparelho a partir da descrição${x.tr.length ? ' e da transcrição publicada' : ''}. Nenhum áudio ou texto sai daqui.</p>
+    ${db.set.healthOn ? '<p class="pv-mut" style="font-size:13px;margin-top:12px">Saúde nesta escuta: aguardando o Health Connect no Android (preparado, ainda não lê passos).</p>' : ''}
+    <div class="wrapchips" style="margin-top:14px"><button class="pv-chip" data-a="favToggle" data-x="${db.cur}">${favOf(db.cur) ? '★ Favorito' : '☆ Favoritar'}</button><button class="pv-chip" data-a="archiveEp" data-x="${db.cur}">${db.archived[db.cur] ? 'Desarquivar' : 'Arquivar episódio'}</button></div>`;
+  if (ptab === 'ch') body = x.ch.length ? (x.chGen ? '<p class="pv-mut" style="font-size:12px;margin-bottom:8px">Capítulos gerados no aparelho a partir da transcrição publicada.</p>' : '') + x.ch.map((c, i) => `<button class="chap ${i === ci ? 'cur' : ''}" data-i="${i}" data-a="seekTo" data-x="${c.at}"><span class="chn">${i + 1}</span><span style="flex:1">${esc(c.t)}</span><span class="cht">${fmtT(c.at)}</span></button>`).join('') : `<p class="pv-mut">${x.loading ? 'Carregando…' : 'Este episódio não tem capítulos.' + ((e.transcripts || []).length ? '' : ' Sem transcrição publicada, não dá para gerar capítulos no aparelho.')}</p>`;
+  if (ptab === 'nw') {
+    const rel = relatedNews(e);
+    body = !(db.set.newsFeeds || []).length
+      ? `<p class="pv-mut" style="line-height:1.55">Nenhuma fonte de notícias cadastrada. Em Ajustes, adicione os RSS dos jornais que você escolher; as notícias relacionadas são filtradas aqui no aparelho, sem mandar o tema do episódio para buscador nenhum.</p><button class="pv-chip" data-a="go" data-x="set">Abrir Ajustes</button>`
+      : NEWS.loading && !NEWS.items.length ? '<p class="pv-mut">Carregando suas fontes…</p>'
+      : rel.length ? rel.map(n => `<button class="news-row" data-a="url" data-x="${esc(n.link)}"><span class="t">${esc(n.title)}</span><span class="mut">${esc(n.src)}${n.date ? ' · ' + fmtDate(n.date) : ''}</span>${n.desc ? `<span class="mut" style="font-size:13px;line-height:1.45">${esc(n.desc)}</span>` : ''}</button>`).join('')
+      : '<p class="pv-mut">Nada relacionado nas suas fontes agora.</p>';
+  }
+  if (ptab === 'tr') { const pos = A.currentTime || posOf(db.cur); body = x.tr.length ? x.tr.map((c, i) => `<p class="cue ${c.at > pos + 120 && !trReveal.has(db.cur) ? 'spoiler' : ''}" data-i="${i}" ${c.at >= 0 ? `data-a="seekTo" data-x="${c.at}"` : ''}>${c.who ? `<small>${esc(c.who)}</small>` : ''}${esc(c.t)}</p>`).join('') + (trReveal.has(db.cur) ? '' : '<button class="pv-chip" data-a="trReveal" data-x="' + db.cur + '">Mostrar o que vem depois</button>') : `<p class="pv-mut">${x.loading ? 'Carregando…' : 'Este podcast não publica transcrição.'}</p>`; }
+  if (ptab === 'sn') body = snipsSorted(mySnips).map(s => `<div class="pv-snip-row"><button class="pv-snip" data-a="seekTo" data-x="${s.at}"><span class="cht">${fmtT(s.at)}</span><span>${s.title ? '<b>' + esc(s.title) + '</b> · ' : ''}${s.q ? '“' + esc(s.q) + '”' : 'Momento salvo'}${s.note ? '<br><span class="pv-mut">' + esc(s.note) + '</span>' : ''}</span></button><button class="pv-ic sm" data-a="snipEdit" data-x="${s.id}" aria-label="Editar dito">${I.more}</button></div>`).join('') + `<p class="pv-mut" style="font-size:13px">Toque no marcador ao lado do título para salvar o trecho que está tocando. Depois, edite título, nota, coleção e o início e fim do clip.</p>`;
   if (ptab === 'nt') body = `<p style="font-size:15px;line-height:1.6;color:rgba(255,255,255,.82);white-space:pre-line">${esc(e.desc || 'Sem descrição.')}</p>${e.link ? `<button class="pv-chip" data-a="url" data-x="${esc(e.link)}">Abrir página do episódio</button>` : ''}`;
-  const sleepTxt = sleep === 'end' ? 'Fim do ep.' : typeof sleep === 'number' ? Math.max(1, Math.ceil((sleep - now()) / 60000)) + ' min' : '';
+  const sleepTxt = sleep === 'end' ? 'Fim do ep.' : typeof sleep === 'number' ? fmtT(Math.ceil((sleep - now()) / 1000)) : '';
   return `<div class="pv">
     <div class="pv-top" id="pvgrab"><span class="grab"></span>
       <div class="row" style="justify-content:space-between;width:100%">
         <button class="pv-ic" data-a="back" aria-label="Fechar player">${I.down}</button>
-        <span class="pv-from"><small>Tocando de</small><span class="ell">${db.queue.length ? 'sua fila · ' + db.queue.length + ' a seguir' : esc(feedTitle(e.feed))}</span></span>
+        <span class="pv-from"><small>A escutar · Tocando de</small><span class="ell">${db.queue.length ? 'sua fila · ' + db.queue.length + ' a seguir' : esc(feedTitle(e.feed))}</span></span>
         <button class="pv-ic" data-a="epinfo" data-x="${db.cur}" aria-label="Mais opções">${I.more}</button>
       </div></div>
     <div class="pv-grid">
-      <div class="pv-art ${A.paused ? 'paused' : ''}" id="pvart">${cov(img, feedTitle(e.feed), '100%', '18px', 56).replace('width:100%;height:100%', 'width:100%;aspect-ratio:1')}</div>
+      <div class="pv-ring" style="--ring:${d ? Math.min(100, Math.max(0, (A.currentTime || posOf(db.cur)) / d * 100)) : 0}%"><div class="pv-art ${A.paused ? 'paused' : ''}" id="pvart">${cov(img, feedTitle(e.feed), '100%', '18px', 56).replace('width:100%;height:100%', 'width:100%;aspect-ratio:1')}</div></div>
       <div class="pv-main">
         <div class="pv-meta"><div style="flex:1;min-width:0">
           <span class="pv-ch" id="chlabel">${ci >= 0 ? esc(x.ch[ci].t) : ''}</span>
           <h1 class="pv-title">${esc(e.title)}</h1>
           <button class="pv-show" data-a="go" data-x="show" data-y="${esc(e.feed)}">${esc(feedTitle(e.feed))}</button></div>
-          <button class="pv-ic sm ${mySnips.length ? 'on' : ''}" data-a="snip" aria-label="Salvar este momento">${I.snip}</button></div>
+          <button class="pv-ic sm ${mySnips.length ? 'on' : ''}" data-a="snip" aria-label="Guardar este dito">${I.snip}</button></div>
         <div class="pv-scrub" id="pvscrub"><div class="trk"><span class="fill" id="pfill"></span>${d ? x.ch.map(c => c.at > 0 && c.at < d ? `<span class="mk" style="left:${c.at / d * 100}%"></span>` : '').join('') : ''}</div><span class="knob" id="pknob"></span></div>
         <div class="pv-times"><span id="pt1">0:00</span><span id="pt2"></span></div>
         <div class="pv-ctrl">
@@ -1476,13 +2212,14 @@ function morph(el, html) {
   const t = document.createElement('template'); t.innerHTML = html; morphKids(el, t.content);
 }
 let lastView = null;
-const NAVT = { home: 'Início', lib: 'Biblioteca', disc: 'Descobrir', stats: 'Estatísticas', set: 'Ajustes' };
-const PUSHED = ['show', 'smart', 'chart'];
+const NAVT = { home: 'Cortina', lib: 'Vozes', disc: 'Descobrir', ditos: 'Ditos', stats: 'Estatísticas', set: 'Ajustes' };
+const PUSHED = ['show', 'smart', 'chart', 'lista'];
 function navTitle() {
   if (view === 'show') return (sub(arg) || PREV[arg] || META[arg] || {}).title || '';
   if (view === 'smart') return (db.smart.find(x => x.id === arg) || {}).name || '';
   if (view === 'chart') return 'Em alta';
-  return NAVT[view] || '';
+  if (view === 'lista') return 'Lista compartilhada';
+  return tt('tab_' + view) !== 'tab_' + view ? tt('tab_' + view) : (NAVT[view] || '');
 }
 let mainY = 0, navRaf = 0;
 function updNav() {
@@ -1509,19 +2246,20 @@ function render() {
   mainEl.classList.toggle('tint', v === 'player'); document.body.classList.toggle('pvmode', v === 'player');
   const at = activeTab();
   const inboxN = db.inbox.filter(id => ep(id)).length;
-  const sideHtml = !WIDE.matches ? '' : `<div class="row" style="padding:0 10px 24px;gap:10px">${LOGO(34)}<b style="font-size:20px;letter-spacing:-.03em">Podcast</b></div>
-    ${TABS.map(([k, t]) => `<button class="sb ${at === k ? 'on' : ''}" data-a="go" data-x="${k}">${t}${k === 'home' && inboxN ? `<span class="badge">${inboxN}</span>` : ''}</button>`).join('')}
+  const sideHtml = !WIDE.matches ? '' : `<div class="row" style="padding:0 10px 24px;gap:10px">${LOGO(34)}<b class="brand-name">Akusma<i>.</i></b></div>
+    ${TABS.map(([k, t]) => `<button class="sb ${at === k ? 'on' : ''}" data-a="go" data-x="${k}">${tt('tab_' + k)}${k === 'home' && inboxN ? `<span class="badge">${inboxN}</span>` : ''}</button>`).join('')}
     ${(() => { const fs = [...new Set(Object.values(db.subs).map(s => s.folder).filter(Boolean))].sort(); return fs.length ? '<span class="lbl" style="padding:24px 12px 8px">Pastas</span>' + fs.map(f => `<button class="sb" data-a="folder" data-x="${esc(f)}">${I.folder(colorOf(f))}<span class="ell">${esc(f)}</span></button>`).join('') : ''; })()}
     <span class="lbl" style="padding:20px 12px 8px">Playlists inteligentes</span>
     ${db.smart.map((p, i) => `<button class="sb" data-a="go" data-x="smart" data-y="${p.id}">${I.smart(COLORS[i % COLORS.length])}<span class="ell">${esc(p.name)}</span></button>`).join('')}
     <button class="card row" style="margin-top:auto;padding:12px;border-radius:16px;color:var(--tx);text-align:left;gap:10px" data-a="go" data-x="set"><span style="width:10px;height:10px;border-radius:5px;background:${SY.on() ? (SY.err ? '#E07A5F' : 'var(--ok)') : '#555'}"></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:12px;font-weight:600">${SY.on() ? 'GitHub' : 'Sem sincronização'}</span><span class="mut ell" style="font-size:11px">${SY.on() ? (SY.busy ? 'Sincronizando…' : SY.last ? 'Sincronizado ' + fmtDate(SY.last).toLowerCase() : 'Conectado') : 'Sincronizar pelo GitHub'}</span></span></button>`;
   if (sideHtml !== lastSide) { lastSide = sideHtml; if (sideHtml) morph($('#side'), sideHtml); }
-  const tabsHtml = WIDE.matches ? '' : TABS.map(([k, t]) => `<button class="tb ${at === k ? 'on' : ''}" data-a="go" data-x="${k}"><span class="tbi">${I.tab[k]}${k === 'home' && inboxN ? '<span class="dot"></span>' : ''}</span>${t}</button>`).join('');
+  const tabsHtml = WIDE.matches ? '' : TABS.map(([k, t]) => `<button class="tb ${at === k ? 'on' : ''}" data-a="go" data-x="${k}"><span class="tbi">${I.tab[k]}${k === 'home' && inboxN ? '<span class="dot"></span>' : ''}</span>${tt('tab_' + k)}</button>`).join('');
   if (tabsHtml !== lastTabs) { lastTabs = tabsHtml; if (tabsHtml) morph($('#tabbar'), tabsHtml); }
   renderBar();
   const navHtml = `${PUSHED.includes(v) ? `<button class="nb-back" data-a="back" aria-label="Voltar"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button>` : ''}<b>${esc(navTitle())}</b>`;
   if (navHtml !== lastNav) { lastNav = navHtml; morph($('#nav'), navHtml); }
   updNav();
+  document.documentElement.lang = langOf(); trNode(document.body);
   if (v === 'player') { updBar(); lastCue = -2; lastCh = -2; updLive(); }
 }
 
@@ -1533,6 +2271,20 @@ function rowOut(id, b, then) {
   setTimeout(then, 240); return true;
 }
 function moveQ(i, d) { const j = i + d; if (j < 0 || j >= db.queue.length) return; [db.queue[i], db.queue[j]] = [db.queue[j], db.queue[i]]; touch('queueT'); save(); render(); }
+let trReveal = new Set();
+function epTranscriptHtml(id) {
+  const e = ep(id), x = X[id];
+  if (!e || !(e.transcripts || []).length) return '';
+  if (!x || x.loading) return '<div class="sheet-sum"><span class="lbl">Transcrição</span><p class="mut">Carregando…</p></div>';
+  if (!x.tr.length) return '';
+  const pos = db.cur === id ? (A.currentTime || posOf(id)) : posOf(id);
+  const cues = x.tr.filter(c => c.at >= 0).slice(0, 14);
+  const reveal = trReveal.has(id);
+  return `<div class="sheet-sum"><span class="lbl">Trecho da transcrição</span>
+    ${cues.map(c => `<button class="cue-row ${!reveal && c.at > pos + 60 ? 'spoiler' : ''}" data-a="cuePlay" data-x="${id}" data-y="${c.at}"><span class="cht">${fmtT(c.at)}</span><span>${esc(c.t)}</span></button>`).join('')}
+    ${reveal ? '' : '<button class="link" data-a="trReveal" data-x="' + id + '">Mostrar o que vem depois</button>'}
+    <span class="mut" style="font-size:12px">Toque numa linha para ouvir dali. O que está adiante fica borrado até você chegar lá.</span></div>`;
+}
 function epInfo(id) {
   const e = ep(id); if (!e) return;
   const inQ = db.queue.includes(id);
@@ -1543,10 +2295,17 @@ function epInfo(id) {
       ${act('playgo', ic('<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>'), posOf(id) ? 'Continuar de ' + fmtT(posOf(id)) : 'Tocar')}
       ${inQ ? act('qRemove', ic('<path d="M4 6h16M4 12h10M4 18h10M16 15l5 5M21 15l-5 5"/>'), 'Tirar da fila') : act('toNext', ic('<path d="M4 6h10M4 12h10M4 18h16M17 5v8M13 9l4-4 4 4"/>'), 'Tocar a seguir') + act('toQueue', ic('<path d="M4 6h16M4 12h16M4 18h10M18 15v6M15 18h6"/>'), 'Adicionar ao fim da fila')}
       ${DL[id] ? act('dlDel', ic('<path d="M5 7h14M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>'), 'Apagar download') : act('download', ic('<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>'), 'Baixar')}
+      ${act('favToggle', ic('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'), favOf(id) ? 'Tirar dos favoritos' : 'Favoritar episódio')}
+      ${inQ ? act('toLater', ic('<path d="M4 6h16M4 12h16M4 18h10M17 15l3 3-3 3"/>'), 'Mover para o fim da fila') : ''}
+      ${db.archived[id] ? act('unarchiveEp', ic('<path d="M4 7h16M6 7v12h12V7M10 11h4"/>'), 'Desarquivar') : act('archiveEp', ic('<path d="M4 7h16M6 7v12h12V7M10 11h4"/>'), 'Arquivar')}
       ${act('markDone', ic('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'), isDone(id) ? 'Marcar como não ouvido' : 'Marcar como ouvido')}
       ${act('go', ic('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'), 'Ver o podcast', CHEV).replace('data-x="' + id + '"', 'data-x="show" data-y="' + esc(e.feed) + '"')}
     </div>
+    <div class="sheet-sum"><span class="lbl">Resumo local</span><p>${esc((X[id] && X[id].summary) || localSummary(e, (X[id] || {}).tr))}</p>
+    <span class="mut" style="font-size:12px">Gerado no aparelho, da descrição${(e.transcripts || []).length ? ' e da transcrição publicada' : ''}. Nada sai daqui.</span></div>
+    ${epTranscriptHtml(id)}
     ${e.desc ? `<p class="sheet-desc">${esc(e.desc)}</p>` : ''}`);
+  if (!X[id] && ((e.transcripts || []).length || e.chapters)) loadExtras(id).then(() => { if ($('#modal').classList.contains('show')) epInfo(id); });
 }
 const ACT = {
   go: (x, b) => { closeModal(); if (x === 'player') goAnim('player', null, b); else if (PUSHED.includes(x)) vt('vt-push', () => go(x, b.dataset.y != null ? b.dataset.y : null)); else go(x, b.dataset.y != null ? b.dataset.y : null); },
@@ -1568,7 +2327,33 @@ const ACT = {
   sleep: () => modal(`<h2>Timer de sono</h2><div class="wrapchips">${[5, 10, 15, 30, 45, 60].map(m => `<button class="btn" data-a="sleepSet" data-x="${m}">${m} min</button>`).join('')}<button class="btn" data-a="sleepSet" data-x="end">Fim do episódio</button>${sleep ? '<button class="btn" data-a="sleepSet" data-x="off">Desligar</button>' : ''}</div><button class="btn" data-a="close">Fechar</button>`),
   sleepSet: x => { sleep = x === 'off' ? null : x === 'end' ? 'end' : now() + x * 60000; if (NP) { NP.pauseAtEnd(sleep === 'end'); NP.sleepIn(typeof sleep === 'number' ? x * 60000 : 0); } closeModal(); render(); toast(sleep ? 'Timer de sono ligado' : 'Timer desligado'); },
   snip: saveSnip,
-  snipPlay: x => { const s = db.snips.find(y => y.id === x); if (s) { play(s.ep, Math.max(0, s.at - 20)); go('player'); } },
+  snipPlay: x => playClip(x),
+  briefPlay: () => { const ids = snipsSorted().slice(0, 8).map(s => s.id); if (!ids.length) { toast('Nenhum momento salvo ainda'); return; } closeModal(); playClip(ids[0], { list: ids, i: 0 }); },
+  snipEdit: x => snipEditor(x),
+  snipSave: x => {
+    const s = db.snips.find(y => y.id === x); if (!s) { closeModal(); return; }
+    s.title = ($('#sn_title') || {}).value.trim(); s.note = ($('#sn_note') || {}).value.trim(); s.col = ($('#sn_col') || {}).value.trim();
+    const st = parseFloat(($('#sn_start') || {}).value), en = parseFloat(($('#sn_end') || {}).value);
+    if (isFinite(st) && st >= 0) s.start = st;
+    if (isFinite(en) && en > (s.start || 0)) s.end = en;
+    s.updated = now(); closeModal(); save(); render(); toast('Momento atualizado');
+  },
+  snipDel: x => { db.snips = db.snips.filter(y => y.id !== x); db.snipGone[x] = now(); closeModal(); save(); render(); toast('Momento apagado'); },
+  snipCol: x => { snipCol = x || ''; render(); },
+  mode: x => { db.mode = db.mode === x ? '' : x; hap(6); save(true); render(); },
+  inboxStack: x => { if (inboxOpen.has(x)) inboxOpen.delete(x); else inboxOpen.add(x); render(); },
+  libCat: x => { libCat = libCat === x ? '' : x; libFilter = 'pod'; render(); },
+  favToggle: x => { closeModal(); db.favEps = db.favEps || {}; if (db.favEps[x]) delete db.favEps[x]; else db.favEps[x] = now(); save(); render(); toast(db.favEps[x] ? 'Favoritado' : 'Tirado dos favoritos'); },
+  archiveEp: x => { closeModal(); if (db.archived[x]) delete db.archived[x]; else { db.archived[x] = now(); db.inbox = db.inbox.filter(y => y !== x); touch('inboxT'); } save(); render(); toast(db.archived[x] ? 'Arquivado, sem perder download nem fila' : 'Desarquivado'); },
+  unarchiveEp: x => ACT.archiveEp(x),
+  toLater: x => { closeModal(); db.queue = [...db.queue.filter(y => y !== x), x]; touch('queueT'); save(); render(); toast('Foi para o fim da fila'); },
+  cuePlay: (x, b) => { closeModal(); play(x, +b.dataset.y || 0); go('player'); },
+  trReveal: x => { trReveal.add(x); render(); if ($('#modal').classList.contains('show')) epInfo(x); },
+  shareList: async () => { const link = shareListLink(); try { if (navigator.share) { await navigator.share({ title: 'Meus podcasts', url: link }); return; } } catch (e) { } toast((await copy(link)) ? 'Link da lista copiado' : link, 5000); },
+  listaImport: async x => { let feeds = []; try { feeds = JSON.parse(unb64url(x || '')); } catch (e) { } const novos = (feeds || []).filter(u => /^https?:\/\//.test(u) && !sub(u)); for (const u of novos) await subscribe(u); render(); },
+  newsAdd: () => modal(`<h2>Fonte de notícias</h2><p class="mut" style="font-size:13px;line-height:1.5">Cole o endereço RSS do jornal ou site que você escolher. As notícias relacionadas são filtradas no aparelho; o tema do episódio não é enviado para buscador nenhum.</p><input class="txt" id="newsurl" placeholder="https://…/rss" inputmode="url"><div class="wrapchips"><button class="btn pri" data-a="newsSave">Adicionar</button><button class="btn" data-a="close">Cancelar</button></div>`),
+  newsSave: () => { const u = (($('#newsurl') || {}).value || '').trim(); if (!/^https?:\/\//.test(u)) { toast('Cole um link RSS que comece com http'); return; } db.set.newsFeeds = [...new Set([...(db.set.newsFeeds || []), u])]; touch('setT'); closeModal(); save(); loadNews(true); render(); toast('Fonte adicionada'); },
+  newsDel: x => { db.set.newsFeeds = (db.set.newsFeeds || []).filter(u => u !== x); touch('setT'); save(); loadNews(true); render(); },
   snipExport: async () => { if (!db.snips.length) { toast('Nenhum momento salvo ainda'); return; } const md = snipsMarkdown(); const okc = await copy(md); try { const p = await inv('save_text', { name: 'momentos-podcast.md', text: md }); toast('Salvo em ' + p + (okc ? ' e copiado' : ''), 5000); } catch (e) { toast(okc ? 'Momentos copiados em Markdown' : 'Não consegui exportar: ' + e, 4000); } },
   ptab: x => { ptab = x; render(); },
   download: x => download(x),
@@ -1594,7 +2379,7 @@ const ACT = {
   fpick: x => { const el = $('#fname'); if (el) el.value = x; },
   folderSave: (x, b) => { const s = sub(x); if (!s) { closeModal(); return; } s.folder = b.dataset.y === 'none' ? '' : (($('#fname') || {}).value || '').trim(); s.t = now(); closeModal(); save(); render(); },
   folder: x => { libFilter = 'pod'; libFolder = libFolder === x && view === 'lib' ? '' : x; go('lib'); render(); },
-  folderAll: () => { libFolder = ''; render(); },
+  folderAll: () => { libFolder = ''; libCat = ''; render(); },
   libF: x => { libFilter = x; render(); },
   psToggle: (x, b) => { const s = sub(x); if (!s) return; s.ps = s.ps || {}; s.ps[b.dataset.y] = !s.ps[b.dataset.y]; s.t = now(); save(); render(); },
   psDest: (x, b) => { const s = sub(x); if (!s) return; s.ps = s.ps || {}; s.ps.dest = b.dataset.y || null; s.t = now(); save(); render(); },
@@ -1647,6 +2432,20 @@ const ACT = {
   syConnect: () => modal(`<h2>Sincronizar pelo GitHub</h2><p class="mut" style="font-size:14px;line-height:1.55">1. Crie um token no GitHub só com a permissão <b>gist</b> (o link já abre com ela marcada). Em <i>Expiration</i>, escolha <b>No expiration</b> para não precisar refazer.<br>2. Copie o token e cole aqui. Faça o mesmo no outro aparelho, com o mesmo token ou um novo.</p><p class="mut" style="font-size:13px;line-height:1.5">Os dados ficam num gist <b>secreto</b> da sua conta. O token fica só neste aparelho e não dá acesso aos seus repositórios.</p><button class="btn" data-a="url" data-x="https://github.com/settings/tokens/new?scopes=gist&amp;description=Podcast%20app">Criar token no GitHub</button><input class="txt" id="ghtok" type="password" autocomplete="off" placeholder="ghp_…"><div class="wrapchips"><button class="btn pri" data-a="syGo">Conectar</button><button class="btn" data-a="close">Cancelar</button></div>`),
   syGo: () => SY.connect(($('#ghtok') || {}).value), syLogout: () => SY.logout(), syNow: () => SY.sync(true)
 };
+function snipEditor(x) {
+  const s = db.snips.find(y => y.id === x); if (!s) return;
+  const e = ep(s.ep), c = clipOf(s);
+  modal(`<h2>Editar momento</h2>
+    <p class="mut" style="font-size:13px">${esc(feedTitle(s.feed))} · ${esc(e ? e.title : '')} · ${fmtT(s.at)}</p>
+    ${s.q ? `<p class="sheet-desc" style="margin:0">“${esc(s.q)}”</p>` : ''}
+    <input class="txt" id="sn_title" placeholder="Título do momento" value="${esc(s.title || '')}">
+    <textarea class="txt" id="sn_note" placeholder="Sua nota sobre este trecho">${esc(s.note || '')}</textarea>
+    <input class="txt" id="sn_col" list="sncols" placeholder="Coleção (ex.: Ideias, Trabalho)" value="${esc(s.col || '')}">
+    <datalist id="sncols">${snipCols().map(c2 => `<option value="${esc(c2)}">`).join('')}</datalist>
+    <div class="row" style="gap:10px"><label style="flex:1;font-size:13px" class="mut">Início do clip (s)<input class="txt" id="sn_start" type="number" min="0" step="1" value="${Math.round(c.start)}"></label>
+    <label style="flex:1;font-size:13px" class="mut">Fim do clip (s)<input class="txt" id="sn_end" type="number" min="1" step="1" value="${Math.round(c.end)}"></label></div>
+    <div class="wrapchips"><button class="btn pri" data-a="snipSave" data-x="${s.id}">Salvar</button><button class="btn" data-a="snipPlay" data-x="${s.id}">Ouvir clip</button><button class="btn" data-a="snipDel" data-x="${s.id}">Apagar</button><button class="btn" data-a="close">Cancelar</button></div>`);
+}
 function ccSheet() {
   const mine = myCountries();
   const row2 = ([c, n]) => `<button class="setr cc-row ${mine.includes(c) ? 'on' : ''}" data-a="ccToggle" data-x="${c}" data-name="${esc((n + ' ' + c).toLowerCase())}"><span class="tx"><b>${esc(n)}</b></span><svg class="cc-ok" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></button>`;
@@ -1720,7 +2519,7 @@ document.addEventListener('touchcancel', resetSwY);
 
 let swp = null, swBlock = 0;
 document.addEventListener('pointerdown', ev => {
-  if (ev.button > 0 || ev.target.closest('.dplus,.ib')) return;
+  if (ev.button > 0 || ev.target.closest('.dplus,.ib,.qhandle')) return;
   const row = ev.target.closest('.sw-row'); if (!row) return;
   swp = { row, x: ev.clientX, y: ev.clientY, dx: 0, on: false, armed: false, ep: row.querySelector('.ep') };
 }, { passive: true });
@@ -1748,6 +2547,31 @@ function swEnd() {
   } else { p.ep.style.transition = 'transform .35s var(--spring)'; p.ep.style.transform = ''; setTimeout(() => { p.row.classList.remove('go-r', 'go-l', 'armed'); p.ep.style.willChange = ''; }, 300); }
 }
 document.addEventListener('pointerup', swEnd); document.addEventListener('pointercancel', swEnd);
+
+// arrastar para reordenar a fila pela pega
+let qdrag = null;
+document.addEventListener('pointerdown', ev => {
+  const h = ev.target.closest('.qhandle'); if (!h) return;
+  const row = h.closest('.sw-row'); if (!row) return;
+  ev.preventDefault(); hap(8);
+  qdrag = { i: +h.dataset.qi, y: ev.clientY, row, h: row.offsetHeight || 64, dy: 0 };
+  row.classList.add('qdrag'); row.style.zIndex = '5'; row.style.position = 'relative';
+  try { h.setPointerCapture(ev.pointerId); } catch (e) { }
+});
+document.addEventListener('pointermove', ev => {
+  if (!qdrag) return;
+  qdrag.dy = ev.clientY - qdrag.y;
+  qdrag.row.style.transform = `translateY(${qdrag.dy}px)`;
+});
+function qdragEnd() {
+  if (!qdrag) return;
+  const { i, dy, h } = qdrag; qdrag = null;
+  const j = Math.max(0, Math.min(db.queue.length - 1, i + Math.round(dy / h)));
+  if (j !== i) { const [id] = db.queue.splice(i, 1); db.queue.splice(j, 0, id); touch('queueT'); save(); hap(10); }
+  render();
+}
+document.addEventListener('pointerup', qdragEnd);
+document.addEventListener('pointercancel', qdragEnd);
 
 // puxar para atualizar (Início e Biblioteca)
 let ptr = null;
@@ -1781,6 +2605,8 @@ document.addEventListener('change', ev => {
   const el = ev.target; const c = el.dataset.c; if (!c) return;
   if (c === 'set') { const k = el.dataset.k; const v = el.value; db.set[k] = isNaN(+v) || v === '' ? v : +v; touch('setT'); if (NP && (k === 'back' || k === 'fwd')) NP.setSkip(db.set.back * 1000, db.set.fwd * 1000); if (NP && k === 'cont') syncNativeQueue(); if (k === 'speed' && db.cur && !((subOf(db.cur) || {}).ps || {}).speed) A.playbackRate = +v; if (k === 'country') { D.cc = v; D.forYou = null; } save(); render(); }
   if (c === 'showSort') { showSort = el.value; render(); return; }
+  if (c === 'snipSort') { snipSort = el.value; render(); return; }
+  if (c === 'bedtime') { db.set.bedtime = el.value || ''; touch('setT'); save(); toast(db.set.bedtime ? 'Horário de dormir às ' + db.set.bedtime : 'Horário de dormir desligado'); return; }
   if (c === 'ps') { const s = sub(el.dataset.x); if (!s) return; s.ps = s.ps || {}; s.ps[el.dataset.k] = el.value === '' ? null : +el.value; s.t = now(); if (el.dataset.k === 'speed' && db.cur && ep(db.cur) && ep(db.cur).feed === s.url) A.playbackRate = speedFor(ep(db.cur)); save(); }
 });
 let epSearchT = 0;
@@ -1902,7 +2728,9 @@ const SY = (() => {
     if ((L.smartT || 0) > db.lists.smartT) { db.smart = R.smart || db.smart; db.lists.smartT = L.smartT; }
     if ((L.setT || 0) > db.lists.setT) { db.set = Object.assign({}, db.set, R.set || {}); db.lists.setT = L.setT; }
     Object.assign(db.snipGone, R.snipGone || {});
-    const ids = new Set(db.snips.map(s => s.id)); (R.snips || []).forEach(s => { if (!ids.has(s.id)) db.snips.push(s); });
+    db.favEps = db.favEps || {}; for (const [id, t] of Object.entries(R.favEps || {})) if (!db.favEps[id] || t > db.favEps[id]) db.favEps[id] = t;
+    const byId = new Map(db.snips.map(s => [s.id, s]));
+    (R.snips || []).forEach(s => { const m = byId.get(s.id); if (!m) db.snips.push(s); else if ((s.updated || 0) > (m.updated || 0)) Object.assign(m, s); });
     db.snips = db.snips.filter(s => !db.snipGone[s.id]).sort((a, b) => b.created - a.created);
     for (const [dev, s] of Object.entries(R.stats || {})) if (dev !== DEV && (!db.stats[dev] || (s.t || 0) > (db.stats[dev].t || 0))) db.stats[dev] = s;
     listVer++; statsVer++;

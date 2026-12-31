@@ -45,15 +45,15 @@ APP_XML='
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
         </service>
         <receiver android:name=".WidgetActions" android:exported="false" />
-        <receiver android:name=".PlayerWidget" android:exported="false" android:label="Podcast: player">
+        <receiver android:name=".PlayerWidget" android:exported="false" android:label="Akusma: player">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_player_info" />
         </receiver>
-        <receiver android:name=".MiniWidget" android:exported="false" android:label="Podcast: mini player">
+        <receiver android:name=".MiniWidget" android:exported="false" android:label="Akusma: mini player">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mini_info" />
         </receiver>
-        <receiver android:name=".InfoWidget" android:exported="false" android:label="Podcast: semana e caixa de entrada">
+        <receiver android:name=".InfoWidget" android:exported="false" android:label="Akusma: semana e caixa de entrada">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_info" />
         </receiver>

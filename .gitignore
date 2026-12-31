@@ -2,3 +2,10 @@ node_modules/
 src-tauri/target/
 src-tauri/gen/android/
 src-tauri/gen/apple/
+
+# Ícones gerados na CI por assets/logo/gerar-logo.py --ci
+src/icon-192.png
+src/icon-512.png
+src-tauri/icons/32x32.png
+src-tauri/icons/128x128.png
+src-tauri/icons/128x128@2x.png

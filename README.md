@@ -1,8 +1,14 @@
-<p align="center"><img src="assets/logo/podcast-icon-dark.svg" width="96" alt="Logo do Podcast"></p>
+<p align="center"><img src="assets/logo/akusma-cortina.svg" width="96" alt="Akusma, A Cortina"></p>
 
-<h1 align="center">Podcast</h1>
+<h1 align="center">Akusma</h1>
 
-<p align="center">App de podcast pessoal, local-first, para <b>Android</b> e <b>Windows 11</b>, com sincronização opcional pelo GitHub e sem servidor próprio.</p>
+<p align="center"><b>O som sem rosto.</b> Player de podcast local-first para <b>Android</b>, <b>Windows 11</b> e <b>Linux</b>, com sincronização opcional pelo GitHub, sem servidor próprio, sem contas e sem anúncios.</p>
+
+> **Akusma**, do grego antigo *ákousma*, aquilo que se ouve: os discípulos de Pitágoras escutavam o mestre atrás de uma cortina, só a voz, sem ver a fonte. É exatamente o que um podcast é. O logo, **A Cortina**, são as dobras entreabertas com o play a brilhar na fresta. Os momentos guardados chamam-se **Ditos**, como os *akousmata*, ditos ouvidos e retidos.
+>
+> Assinatura nas quatro línguas do app: **o som sem rosto** (pt-BR) · **the sound without a face** (en-GB) · **le son sans visage** (français) · **der Klang ohne Gesicht** (Deutsch). Interface em português brasileiro, inglês britânico, francês e alemão.
+>
+> O identificador do app e os nomes dos arquivos de download continuam os antigos de propósito, para a atualização chegar por cima da instalação atual sem perder dados.
 
 ---
 
@@ -71,12 +77,19 @@ Para atualizar, troque `-i` por `-u`. Depois: clique com o botão direito na ár
 - Player com velocidade por podcast, pular início e final, capítulos, transcrição (quando o podcast publica), timer de sono e controles na tela de bloqueio
 - Downloads para ouvir offline
 - Momentos salvos com exportação em Markdown
-- Estatísticas (quando, o que e de quem você ouviu, tempo economizado) e sugestões por categoria
+- Estatísticas (quando, o que e de quem você ouviu, tempo economizado), revisão semanal e sugestões por categoria
+- Modos por contexto (Trajeto, Caminhada, Foco, Noite), clips curtos e Brief (momentos em sequência como um episódio seu)
+- Momentos com título, nota, coleções, ordenação e início/fim de clip editáveis
+- Resumo local do episódio e capítulos gerados no aparelho a partir da transcrição publicada
+- Notícias relacionadas só dos RSS que você cadastrar, filtradas no aparelho
+- Biblioteca com cartões (Baixados, Downloads inteligentes, Momentos, Favoritos), Hoje e pastas inteligentes por categoria
+- Mapa-múndi de tendências por país, favoritos, fila arrastável e lista compartilhável por link sem servidor
+- Interface em Português (Brasil), English (UK), Français e Deutsch, seguindo o sistema ou fixada nos Ajustes
 - Sincronização opcional entre celular e PC por um gist secreto do GitHub
 
 - **Android:** player nativo com notificação de mídia, controles na tela bloqueada, na cápsula do Honor e no fone; 3 widgets (player, mini player, semana e caixa de entrada) e atalhos ao segurar o ícone
 
-**Ainda não:** cortar silêncio e realçar voz (próximas versões).
+**Ainda não:** cortar silêncio, realçar voz e passos/calorias enquanto ouve (estrutura preparada e desligada; precisam do lado nativo Android).
 
 ## Design
 
