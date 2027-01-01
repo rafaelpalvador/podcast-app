@@ -1,6 +1,6 @@
 //! Controles de mídia do sistema no Linux (MPRIS).
 //!
-//! Faz o Podcast aparecer no controle de mídia do KDE Plasma/GNOME (central de
+//! Faz o Akusma aparecer no controle de mídia do KDE Plasma/GNOME (central de
 //! notificações, tela de bloqueio, teclas de mídia, KDE Connect) e permite que o
 //! widget controle o app pelo D-Bus (`org.mpris.MediaPlayer2.podcast`).
 //! Em outros sistemas os comandos não fazem nada.
@@ -44,7 +44,7 @@ mod imp {
             return;
         }
         std::thread::spawn(move || {
-            let cfg = PlatformConfig { dbus_name: "podcast", display_name: "Podcast", hwnd: None };
+            let cfg = PlatformConfig { dbus_name: "podcast", display_name: "Akusma", hwnd: None };
             let mut c = match MediaControls::new(cfg) {
                 Ok(c) => c,
                 Err(_) => return,

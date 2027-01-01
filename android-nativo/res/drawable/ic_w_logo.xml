@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Akusma, A Cortina: dobras entreabertas, play âmbar na fresta -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="100dp" android:height="100dp" android:viewportWidth="100" android:viewportHeight="100">
-    <path android:fillColor="#14161B" android:pathData="M0,0h100v100h-100z" />
-    <path android:fillColor="#F5B544" android:pathData="M40,29a21,21 0,1 0,0.01 0z" />
-    <path android:fillColor="#14161B" android:pathData="M35.5,41.5L49,50L35.5,58.5z" />
-    <path android:strokeColor="#F5B544" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M65.2,30.3A32,32 0,0 1,65.2 69.7" />
-    <path android:strokeColor="#80F5B544" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M77.3,26.7A44,44 0,0 1,77.3 73.3" />
+    <path android:fillColor="#0A0A0C" android:pathData="M0,0h100v100h-100z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M25.5,19.8Q31.3,50 25.5,80.2M37,19.8Q42.8,50 37,80.2" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.7" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M74.5,19.8Q68.7,50 74.5,80.2M63,19.8Q57.2,50 63,80.2" />
+    <path android:fillColor="#F5B544" android:pathData="M45.7,38.5L59.4,50L45.7,61.5z" />
 </vector>

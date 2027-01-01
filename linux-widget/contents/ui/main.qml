@@ -1,7 +1,7 @@
 /*
- * Podcast — widget do app para o KDE Plasma 6.
+ * Akusma — widget do app para o KDE Plasma 6.
  *
- * O widget não toca nada: é uma tela do app Podcast.
+ * O widget não toca nada: é uma tela do Akusma.
  *  - Lê o que o app está tocando em ~/.cache/app.rafael.podcast/agora.json (o app grava a cada ~1 s).
  *  - Manda comandos escrevendo em ~/.cache/app.rafael.podcast/comando (o app lê e obedece).
  *  - Com o app fechado, mostra o último episódio; o play abre o app e continua dali.
@@ -32,8 +32,8 @@ PlasmoidItem {
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : compactRepresentation
     switchWidth: Kirigami.Units.gridUnit * 6
     switchHeight: Kirigami.Units.gridUnit * 5
-    toolTipMainText: hasNow ? nowTitle : "Podcast"
-    toolTipSubText: hasNow ? nowShow : "Abra o app Podcast"
+    toolTipMainText: hasNow ? nowTitle : "Akusma"
+    toolTipSubText: hasNow ? nowShow : "Abra o Akusma"
 
     // ------------------------------------------------------------ estado vindo do app
     readonly property string dir: "$HOME/.cache/app.rafael.podcast"
@@ -125,7 +125,7 @@ PlasmoidItem {
     function playId(id) { if (!/^[A-Za-z0-9_-]+$/.test(id)) return; if (running) cmd("--tocar " + id); else openApp("--tocar " + id); }
 
     Plasmoid.contextualActions: [
-        PlasmaCore.Action { text: "Abrir o app Podcast"; icon.name: "audio-headphones"; onTriggered: root.openApp("") }
+        PlasmaCore.Action { text: "Abrir o Akusma"; icon.name: "audio-headphones"; onTriggered: root.openApp("") }
     ]
 
     function fmt(s) {
@@ -412,7 +412,7 @@ PlasmoidItem {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.running ? "Escolha um episódio no app" : "Abra o app Podcast e toque um episódio"
+                    text: root.running ? "Escolha um episódio no app" : "Abra o Akusma e toque um episódio"
                     color: root.tx2; font.family: root.fam; font.pixelSize: 13; wrapMode: Text.WordWrap
                 }
                 PillButton { app: root; Layout.alignment: Qt.AlignHCenter; text: "Abrir o app"; onClicked: root.openApp("") }
