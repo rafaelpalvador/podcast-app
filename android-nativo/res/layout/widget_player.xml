@@ -7,7 +7,7 @@
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:layout_marginStart="14dp" android:orientation="vertical">
         <TextView android:id="@+id/w_show" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="#A6A3B0" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="Podcast" />
+            android:textColor="#A6A3B0" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="Akusma" />
         <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="2dp" android:textColor="#F3F4F6" android:textSize="15sp" android:textStyle="bold"
             android:maxLines="2" android:ellipsize="end" android:text="Nada tocando" />

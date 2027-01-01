@@ -83,6 +83,9 @@ function render(size) {
 const root = path.join(__dirname, '..');
 const jobs = [
   ['src-tauri/icons/icon.png', 1024],
+  ['src-tauri/icons/32x32.png', 32],
+  ['src-tauri/icons/128x128.png', 128],
+  ['src-tauri/icons/128x128@2x.png', 256],
   ['src/icon-192.png', 192],
   ['src/icon-512.png', 512],
 ];

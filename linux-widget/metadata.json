@@ -3,11 +3,11 @@
     "KPlugin": {
         "Authors": [{ "Name": "rafaelpalvador" }],
         "Category": "Multimedia",
-        "Description": "Controle do app Podcast: mostra e controla o que o app está tocando",
+        "Description": "Controle do Akusma: mostra e controla o que o app está tocando",
         "Icon": "audio-headphones",
         "Id": "app.rafael.podcast.controle",
         "License": "MIT",
-        "Name": "Podcast",
+        "Name": "Akusma",
         "Version": "1.0",
         "Website": "https://github.com/rafaelpalvador/podcast-app"
     },
