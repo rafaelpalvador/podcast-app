@@ -1281,6 +1281,89 @@ function setRoute() {
 window.addEventListener('popstate', setRoute);
 const activeTab = () => view === 'chart' ? 'disc' : view === 'show' || view === 'smart' || view === 'folder' || view === 'lista' ? 'lib' : view === 'stats' ? 'ditos' : view === 'player' ? null : view;
 
+// Liquid Glass aprovado, valores exatos do exemplo; só destinos e select adaptados
+const liquidBar = $('#tabbar');
+const liquidChromium = navigator.userAgent.includes('Chrome');
+let liquidCurrent = 0, liquidDown = false, liquidX = 0, liquidV = 0, liquidGoal = 0, liquidLift = 0, liquidLast = 0, liquidRaf = 0, liquidInit = false, liquidMapW = 0, liquidSuppressClick = 0;
+const liquidSize = () => liquidBar.clientWidth / TABS.length;
+const liquidEnabled = () => document.body.classList.contains('glass-on') && !WIDE.matches && liquidBar.clientWidth > 0 && !!liquidBar.querySelector('.pill');
+function liquidMakeMap() {
+  const pill = liquidBar.querySelector('.pill'); if (!pill) return;
+  const w = Math.round(liquidSize() - 8), h = 56, r = h / 2;
+  pill.style.width = w + 'px';
+  if (w === liquidMapW) return; liquidMapW = w;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) {
+    const dx = px + .5 - Math.min(Math.max(px + .5, r), w - r);
+    const dy = y + .5 - r, d = Math.hypot(dx, dy) || 1;
+    const k = Math.max(0, 1 - Math.max(0, r - d) / 18) ** 2;
+    img.data.set([128 - dx / d * k * 127, 128 - dy / d * k * 127, 128, 255], (y * w + px) * 4);
+  }
+  ctx.putImageData(img, 0, 0);
+  const map = document.getElementById('mapa');
+  map.setAttribute('href', c.toDataURL());
+  map.setAttribute('width', w);
+  map.setAttribute('height', h);
+}
+function liquidDraw(s) {
+  const pill = liquidBar.querySelector('.pill'), accent = liquidBar.querySelector('.accent');
+  if (!pill || !accent) return;
+  const w = liquidSize() - 8;
+  const sx = 1 + liquidLift * .18 + s, sy = 1 + liquidLift * .3 - s / 2;
+  pill.style.transform = `translateX(${liquidX + 4}px) scale(${sx}, ${sy})`;
+  const left = liquidX + 4 - w * (sx - 1) / 2, right = liquidBar.clientWidth - left - w * sx;
+  const top = 4 - 56 * (sy - 1) / 2;
+  accent.style.clipPath = `inset(${top}px ${right}px ${top}px ${left}px round 99px)`;
+}
+function liquidFrame(t) {
+  const pill = liquidBar.querySelector('.pill'); if (!pill) { liquidRaf = 0; return; }
+  const dt = Math.min((t - liquidLast) / 1000 || .016, .032); liquidLast = t;
+  liquidV += (320 * (liquidGoal - liquidX) - 27 * liquidV) * dt;
+  liquidX += liquidV * dt;
+  const travelling = Math.abs(liquidGoal - liquidX) > 3 || Math.abs(liquidV) > 30;
+  const target = liquidDown || travelling ? 1 : 0;
+  liquidLift += (target - liquidLift) * .2;
+  pill.classList.toggle('lens', target === 1);
+  const filter = target && liquidChromium ? 'url(#lente)' : 'none';
+  if (pill.style.backdropFilter !== filter) pill.style.backdropFilter = filter;
+  liquidDraw(Math.min(Math.abs(liquidV) / 4000, .22));
+  const moving = travelling || Math.abs(target - liquidLift) > .01 || Math.abs(liquidGoal - liquidX) > .2;
+  if (!moving) { liquidX = liquidGoal; liquidV = 0; liquidLift = target; liquidDraw(0); }
+  liquidRaf = moving ? requestAnimationFrame(liquidFrame) : 0;
+}
+function liquidKick() { if (!liquidRaf) { liquidLast = performance.now(); liquidRaf = requestAnimationFrame(liquidFrame); } }
+const liquidAt = e => Math.max(0, Math.min(liquidBar.clientWidth - liquidSize(), e.clientX - liquidBar.getBoundingClientRect().left - liquidSize() / 2));
+function liquidSelect(n, navigate) {
+  liquidCurrent = n; liquidGoal = n * liquidSize();
+  [...liquidBar.querySelectorAll(':scope > button.tb')].forEach((b, i) => b.setAttribute('aria-current', i === n ? 'page' : 'false'));
+  liquidKick();
+  if (navigate) go(TABS[n][0]);
+}
+function liquidSync(at) {
+  if (!liquidEnabled()) return;
+  liquidMakeMap();
+  const idx = TABS.findIndex(([k]) => k === at);
+  if (idx >= 0 && !liquidDown) {
+    liquidCurrent = idx;
+    if (!liquidInit) { liquidX = liquidGoal = idx * liquidSize(); liquidInit = true; liquidDraw(0); }
+    else liquidGoal = idx * liquidSize();
+  }
+  liquidKick();
+}
+liquidBar.addEventListener('pointerdown', e => { if (!liquidEnabled()) return; liquidDown = true; liquidBar.setPointerCapture(e.pointerId); liquidGoal = liquidAt(e); liquidKick(); });
+liquidBar.addEventListener('pointermove', e => { if (liquidDown) { liquidGoal = liquidAt(e); liquidKick(); } });
+liquidBar.addEventListener('pointerup', e => { if (!liquidDown) return; liquidDown = false; liquidSuppressClick = Date.now() + 500; liquidSelect(Math.round(liquidAt(e) / liquidSize()), true); });
+liquidBar.addEventListener('pointercancel', () => { if (!liquidDown) return; liquidDown = false; liquidSuppressClick = Date.now() + 500; liquidSelect(liquidCurrent, false); });
+liquidBar.addEventListener('click', e => {
+  if (!liquidEnabled()) return;
+  const b = e.target.closest(':scope > button.tb'); if (!b) return;
+  if (!e.detail) { e.preventDefault(); e.stopPropagation(); liquidSelect([...liquidBar.querySelectorAll(':scope > button.tb')].indexOf(b), true); }
+  else if (Date.now() < liquidSuppressClick) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+addEventListener('resize', () => { if (!liquidEnabled()) return; liquidMapW = 0; liquidMakeMap(); liquidX = liquidGoal = liquidCurrent * liquidSize(); liquidDraw(0); });
+
 // ---------------------------------------------------------------- componentes
 // Capas no tamanho em que aparecem: 3 faixas para maximizar reuso de cache;
 // mzstatic já entrega JPEG pequeno direto da CDN (HTTP/3 nativo do WebView); feeds RSS passam pelo protocolo thumb:
@@ -2253,8 +2336,10 @@ function render() {
     ${db.smart.map((p, i) => `<button class="sb" data-a="go" data-x="smart" data-y="${p.id}">${I.smart(COLORS[i % COLORS.length])}<span class="ell">${esc(p.name)}</span></button>`).join('')}
     <button class="card row" style="margin-top:auto;padding:12px;border-radius:16px;color:var(--tx);text-align:left;gap:10px" data-a="go" data-x="set"><span style="width:10px;height:10px;border-radius:5px;background:${SY.on() ? (SY.err ? '#E07A5F' : 'var(--ok)') : '#555'}"></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:12px;font-weight:600">${SY.on() ? 'GitHub' : 'Sem sincronização'}</span><span class="mut ell" style="font-size:11px">${SY.on() ? (SY.busy ? 'Sincronizando…' : SY.last ? 'Sincronizado ' + fmtDate(SY.last).toLowerCase() : 'Conectado') : 'Sincronizar pelo GitHub'}</span></span></button>`;
   if (sideHtml !== lastSide) { lastSide = sideHtml; if (sideHtml) morph($('#side'), sideHtml); }
-  const tabsHtml = WIDE.matches ? '' : TABS.map(([k, t]) => `<button class="tb ${at === k ? 'on' : ''}" data-a="go" data-x="${k}"><span class="tbi">${I.tab[k]}${k === 'home' && inboxN ? '<span class="dot"></span>' : ''}</span>${tt('tab_' + k)}</button>`).join('');
+  const tabBtns = TABS.map(([k, t]) => `<button class="tb ${at === k ? 'on' : ''}" aria-current="${at === k ? 'page' : 'false'}" data-a="go" data-x="${k}"><span class="tbi">${I.tab[k]}${k === 'home' && inboxN ? '<span class="dot"></span>' : ''}</span>${tt('tab_' + k)}</button>`).join('');
+  const tabsHtml = WIDE.matches ? '' : db.set.glass !== false ? tabBtns + `<div class="accent" aria-hidden="true">${TABS.map(([k, t]) => `<span class="tb"><span class="tbi">${I.tab[k]}${k === 'home' && inboxN ? '<span class="dot"></span>' : ''}</span>${tt('tab_' + k)}</span>`).join('')}</div><div class="pill"></div>` : tabBtns;
   if (tabsHtml !== lastTabs) { lastTabs = tabsHtml; if (tabsHtml) morph($('#tabbar'), tabsHtml); }
+  liquidSync(at);
   renderBar();
   const navHtml = `${PUSHED.includes(v) ? `<button class="nb-back" data-a="back" aria-label="Voltar"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg></button>` : ''}<b>${esc(navTitle())}</b>`;
   if (navHtml !== lastNav) { lastNav = navHtml; morph($('#nav'), navHtml); }

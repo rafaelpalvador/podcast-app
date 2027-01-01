@@ -621,3 +621,17 @@ h1,h2,.sect h2,.lt h1,.pv-title{font-family:var(--serif);font-weight:500;letter-
 .pv-ring .cov{border-radius:50%!important;overflow:hidden;width:100%!important;height:100%!important;aspect-ratio:1}
 .pv-ring{padding:6px}
 .pv-ring .pv-art.paused{transform:scale(.97)}
+
+/* Liquid Glass aprovado: só barra flutuante mobile, desktop intocado */
+@media (max-width:899px){
+.glass-on .main{padding-bottom:calc(178px + env(safe-area-inset-bottom,0px))}
+.glass-on .tabbar{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));height:64px;display:flex;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0;overflow:visible}
+.glass-on .tabbar::before{content:"";position:absolute;inset:0;border-radius:32px;background:rgb(40 44 56/.35);backdrop-filter:blur(10px) saturate(1.8);-webkit-backdrop-filter:blur(10px) saturate(1.8);box-shadow:inset 0 1px 1px rgb(255 255 255/.5),0 8px 24px rgb(0 0 0/.25)}
+.glass-on .tabbar .tb{flex:1;position:relative;z-index:1;color:var(--tx)}
+.glass-on .tabbar .tb.on{color:var(--tx)}
+.glass-on .tabbar .accent{position:absolute;inset:0;display:flex;color:#ffd58a;pointer-events:none;clip-path:inset(0 100% 0 0);z-index:2}
+.glass-on .tabbar .accent>span{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;padding:0;background:none;color:inherit}
+.glass-on .tabbar .pill{position:absolute;left:0;top:4px;height:56px;border-radius:28px;pointer-events:none;background:rgb(0 0 0/.3);box-shadow:inset 0 3px 7px rgb(0 0 0/.65),inset 0 -1px 0 rgb(255 255 255/.5),inset 0 0 0 1px rgb(0 0 0/.22);transition:background .15s;z-index:3}
+.glass-on .tabbar .pill.lens{background:rgb(255 255 255/.03);box-shadow:inset 0 0 0 1px rgb(255 255 255/.45),inset 0 2px 6px rgb(255 255 255/.35),0 6px 18px rgb(0 0 0/.25)}
+.glass-on #bar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+}
